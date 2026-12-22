@@ -123,7 +123,7 @@ body[data-mode=explore] #tTop{display:flex}
 body[data-mode=explore] #joy,body[data-mode=explore] #tRight{display:block}
 body[data-mode=explore] #tRight{display:grid}
 body[data-mode^=game] #tGame{display:flex}
-body[data-mode^=game] #tGame .all,body[data-mode="game marbles"] #tGame .marbles,body[data-mode="game kite"] #tGame .kite,body[data-mode="game bike"] #tGame .bike,body[data-mode="game ga"] #tGame .ga,body[data-mode="game lon"] #tGame .lon,body[data-mode="game lantern"] #tGame .lantern{display:inline-block}
+body[data-mode^=game] #tGame .all,body[data-mode="game marbles"] #tGame .marbles,body[data-mode="game kite"] #tGame .kite,body[data-mode="game bike"] #tGame .bike,body[data-mode="game ga"] #tGame .ga,body[data-mode="game lon"] #tGame .lon,body[data-mode="game oaq"] #tGame .oaq,body[data-mode="game lantern"] #tGame .lantern{display:inline-block}
 body.touch #help{display:none!important}
 body.touch #mini{top:calc(54px + env(safe-area-inset-top));bottom:auto;left:12px;right:12px;flex-direction:column-reverse}
 body.touch #miniText{font-size:12.5px;line-height:1.45;padding:8px 12px}
@@ -160,8 +160,8 @@ body.touch #qBtn{font-size:11.5px;padding:5px 10px}
     <div id="gPad">
       <button class="g marbles pq" data-k="KeyQ">⟲ Đi vòng</button>
       <button class="g marbles pe" data-k="KeyE">Đi vòng ⟳</button>
-      <button class="g marbles kite bike ga lon pa" data-k="KeyA">‹ Trái</button>
-      <button class="g marbles kite bike ga lon pd" data-k="KeyD">Phải ›</button>
+      <button class="g marbles kite bike ga lon oaq pa" data-k="KeyA">‹ Trái</button>
+      <button class="g marbles kite bike ga lon oaq pd" data-k="KeyD">Phải ›</button>
     </div>
     <div id="gCol">
       <button class="g lantern" data-k="Digit1" style="background:rgba(242,56,42,.75)">Đỏ</button>
@@ -5340,6 +5340,7 @@ function buildCountry() {
     { const ds = ditchS(x, z); if (ds < DITCH.w + 0.15) return 0; if (ds < DITCH.w + 1.3) return 0.9; }
     if (!riceFree(x, z)) return nearDike(x, z) || landMin(x, z) < 1.4 ? 0.8 : 0;
     if (BEDS.some((q) => bedD(x, z, q) > -0.25)) return 0;
+    { const g = Math.hypot(x - YARD.RING.x, z - YARD.RING.z); if (g < 1.6) return 0; if (g < 3.6) return 0.25; }
     for (const h of HOUSES) { const q = Math.hypot((x - h.cx) / (h.len * 0.62 + 0.4), (z - h.cz - h.dep / 2 - 2.6) / 3.1) + (vnoise(x * 1.3, z * 1.3, 99) - 0.5) * 0.25; if (q < 0.92) return 0; if (Math.abs(x - h.cx) < h.len / 2 + 1 && Math.abs(z - h.cz) < h.dep / 2 + 0.6) return 0; }
     if (Math.abs(z - roadZ(x)) < 2.4) return 0;
     if (Math.hypot(x - POND.x, z - POND.z) < POND_R + 0.6 || Math.abs(z - riverZ(x)) < 5.8) return 0;
@@ -5758,7 +5759,7 @@ const PEOPLE = (() => {
       { const p = at(-4, -6), n = npc(s, 'm2', p[0], p[1], p[0] - dx * 2 + tx, p[1] - dz * 2 + tz, (n, dt, t) => { cross(n.R, 0.35); const w = Math.sin(t * 2.2); arm(n.R, 0, -0.75, -0.1, -0.95); arm(n.R, 1, -0.9 + w * 0.25, 0.05, -1.0 + w * 0.2); n.R.neck.rotation.x = 0.3; }, { free: false }); prop(n.R.root, 'luoi', (b) => { b.use(MT.STRAW).blob(0, 0.09, 0.5, 0.55, 0.11, 0.38, C('#a7a78c'), C('#6f7360'), 5, 0.45); b.use(MT.WOODX); for (let q = 0; q < 7; q++) b.blob(-0.42 + q * 0.14, 0.16, 0.42 + (q % 2) * 0.1, 0.035, 0.03, 0.03, C('#e8dcc0'), C('#c2a878'), q, 0); }); }
       if (!LITE || i === 0) { const p1 = at(0.2, -8), p2b = at(0, -2.6), n = npc(s, 'm0', p1[0], p1[1], null, null, (n, dt, t) => { pathWalk(n, dt, [p1, p2b], 0.95); walk(n, dt, Math.max(0.05, n.v || 0), false); arm(n.R, 1, -2.2, 0.1, -1.7); arm(n.R, 0, Math.sin(n.ph) * 0.35, 0.1, -0.25); n.bag.visible = n.dir < 0; }, { move: true }); n.bag = prop(n.R.chest, 'bao', (b) => b.use(MT.CLOTH).blob(0.16, 0.33, -0.03, 0.15, 0.13, 0.34, C('#d8cba6'), C('#a8976c'), 4, 0.25)); } });
 
-    seal();
+    YARD.village(); seal();
   }
   function seal() {
     for (const s of SC) for (const n of s.N) if (n.nopush === false && !spots.includes(n)) spots.push(n);
@@ -5806,7 +5807,7 @@ const PEOPLE = (() => {
       const hw = Math.min(110, innerWidth * 0.3); e.d.style.transform = `translate(-50%,-100%) translate(${clamp((v3.x * 0.5 + 0.5) * innerWidth, hw, innerWidth - hw).toFixed(1)}px,${((0.5 - v3.y * 0.5) * innerHeight).toFixed(1)}px)`; }
   }
   // animals keep out of the play spots
-  const block = (x, z, r) => { if (BEDS.some((q) => bedD(x, z, q) > -r)) return true; for (const s of SC) if (!s.move && D2(s.c, x, z) < r + (s.name === 'rong' ? 3.6 : 2.2)) return true; return false; };
+  const block = (x, z, r) => { if (BEDS.some((q) => bedD(x, z, q) > -r)) return true; for (const s of SC) if (!s.move && D2(s.c, x, z) < r + (s.name === 'rong' || s.name === 'sanga' ? 3.8 : 2.2)) return true; return false; };
   const broomG = (b) => { b.use(MT.WOODV).cyl(V3(0, 0.55, 0), V3(0, -0.35, 0), 0.012, 0.012, BAM, BAM, 6); b.use(MT.STRAW); for (let i = 0; i < 16; i++) b.cyl(V3(0, -0.3, 0), V3((i / 15 - 0.5) * 0.36, -0.72, ((i * 7) % 5 - 2) * 0.02), 0.004, 0.01, C('#b8975a'), C('#8c6e3e'), 4); };
   const kit = { scene: scene_, npc, stand, squat, bench, cross, arm, clap, cheer, walk, pace, steer, pathWalk, prop, stoolG, broomG };
   return { build, reset, seal, kit, update, block, human, get scenes() { return SC; }, sc: null };
@@ -6003,7 +6004,7 @@ const LIFE = (() => {
       for (const s of [-1, 1]) { b.cyl(V3(s * 0.08, 0.44, 0), V3(s * 0.5, 0.34, 0.24), 0.06, 0.08, pt, pt, 8); b.cyl(V3(s * 0.5, 0.34, 0.24), V3(s * 0.62, -0.08, 0.22), 0.035, 0.05, sk, sk, 8); b.blob(s * 0.63, -0.12, 0.27, 0.04, 0.035, 0.08, sk, sk, 1, 0); b.cyl(V3(s * 0.17, 0.88, 0), V3(s * 0.26, 0.74, 0.2), 0.035, 0.045, sh, sh, 7); b.cyl(V3(s * 0.26, 0.74, 0.2), V3(0.08 + s * 0.09, 0.98, 0.24), 0.024, 0.03, sk, sk, 7); }
       b.use(MT.SKIN).cyl(V3(0, 0.94, 0), V3(0, 1.04, 0.01), 0.04, 0.045, sk, sk, 8); b.blob(0, 1.13, 0.03, 0.095, 0.11, 0.1, sk, sk, 1, 0); b.use(MT.WOODX).cyl(V3(-0.1, 1.08, 0.13), V3(0.42, 1.0, 0.25), 0.013, 0.013, TRE, TRE_D, 6);
       b.use(MT.STRAW).cyl(V3(0, 1.18, 0.01), V3(0, 1.4, -0.02), 0.006, 0.27, C('#dcc48e'), C('#b89a5e'), 20); b.use(MT.GEN); b.frame = null; }), 0, 0, 0); rider.name = 'rider'; }
-    add(bovine('trau'), 38, -13.5, { R: 22 }); add(bovine('nghe'), 40, -14.5, { R: 22, follow: L[1] });
+    add(bovine('trau'), 44.5, -12.8, { R: 22 }); add(bovine('nghe'), 46, -14, { R: 22, follow: L[1] });
     add(bovine('bo'), 51, -16, { R: 20 }); add(bovine('bo2'), 60, -24, { R: 18 }); add(bovine('be'), 53, -15.5, { R: 20, follow: L[3] });
     if (!MOBILE) { add(bovine('bo'), -46, -14.5, { R: 14 }); add(bovine('bo2'), 25.5, -28.4, { R: 12 }); }
     // lợn ỉ
@@ -6086,7 +6087,7 @@ const ACT = (() => {
   const K = PEOPLE.kit;
   let V = null, SY = null, F = [], held = null, bikes = [], boats = [], lastW = null, foc = null, wave = 0, bow = 0, five = null, pedal = 0;
   const kidNpc = (n) => /^(b\d|g\d|ub|ug|an)/.test(n.key), elder = (n) => /^(om|ow|co\d|thay|m\d|w\d)/.test(n.key);
-  const TIED = new Set(['rong', 'day', 'day2', 'dieu', 'dacau', 'cau', 'vong', 'xe', 'l5a', 'l4b', 'l3a', 'l2c', 'td', 'oaq', 'co4', 'duoi', 'an', 'sanga', 'nemlon']);
+  const TIED = new Set(['rong', 'day', 'day2', 'dieu', 'dacau', 'cau', 'vong', 'xe', 'l5a', 'l4b', 'l3a', 'l2c', 'td', 'oaq', 'co4', 'duoi', 'an', 'sanga', 'nemlon', 'oanquan']);
   const turnTo = (a, b, k) => { let d = b - a; d = Math.atan2(Math.sin(d), Math.cos(d)); return a + d * k; };
 
   const LANE = { x0: -14.8, z: -9.5, x1: 10.5 }, canRide = () => S.world === 'school' && SCHOOL.ch().bike;      // the straight run where you learn to ride
@@ -6335,7 +6336,7 @@ const ACT = (() => {
 window.__actTest = ACT;
 // ---------- trò chơi giờ ra chơi ở Chương 2: chọi gà và ném lon ----------
 const YARD = (() => {
-  const K = PEOPLE.kit, RING = V3(19.6, 0, 9.4), TB = V3(-21.7, 0, 13.5), LINE_X = -17.3, TOP = 0.62;
+  const K = PEOPLE.kit, RING = V3(39.0, 0, -17.6), GY = 0.045, OA = V3(19.2, 0, 9.6), TB = V3(-21.7, 0, 13.5), LINE_X = -17.3, TOP = 0.62;
   const any = (a) => a[Math.floor(Math.random() * a.length)];
   let cocks = [], cans = [], playing = null, kids = {};
   const pads = (l, r, a) => { const q = [document.querySelector('#gPad .pa'), document.querySelector('#gPad .pd'), $('gAct')], o = q.map((e) => e.textContent); [l, r, a].forEach((t, i) => (q[i].textContent = t)); return () => q.forEach((e, i) => (e.textContent = o[i])); };
@@ -6351,7 +6352,7 @@ const YARD = (() => {
   }
   function draw(c, dt) {
     c.ph += dt * c.sp * 11; const mv = clamp(c.sp / 0.5, 0, 1), sw = Math.sin(c.ph) * 0.8 * mv, f = c.flap;
-    c.g.position.set(c.pos.x, c.y, c.pos.z); c.g.rotation.set(0, c.yaw, 0); c.body.rotation.x = -c.pitch + c.peck * 0.35; c.head.position.set(0, 0.29 - c.peck * 0.13 + c.pitch * 0.05, 0.13 + c.peck * 0.05 - c.pitch * 0.03 + Math.sin(c.ph * 2) * 0.014 * mv); c.head.rotation.set(c.peck * 1.6 - c.pitch * 0.2 + c.rf * 0.5, Math.sin(S.t * 1.7 + c.ph) * 0.2 * (1 - c.rf), 0);
+    c.g.position.set(c.pos.x, GY + c.y, c.pos.z); c.g.rotation.set(0, c.yaw, 0); c.body.rotation.x = -c.pitch + c.peck * 0.35; c.head.position.set(0, 0.29 - c.peck * 0.13 + c.pitch * 0.05, 0.13 + c.peck * 0.05 - c.pitch * 0.03 + Math.sin(c.ph * 2) * 0.014 * mv); c.head.rotation.set(c.peck * 1.6 - c.pitch * 0.2 + c.rf * 0.5, Math.sin(S.t * 1.7 + c.ph) * 0.2 * (1 - c.rf), 0);
     c.legs[0].rotation.x = sw - c.pitch * 1.3; c.legs[1].rotation.x = -sw - c.pitch * 1.0; const rs = 0.45 + 0.75 * c.rf; c.ruff.scale.set(rs, 1, rs); c.w.forEach((w, i) => { const s = i ? 1 : -1; w.visible = f > 0.04; w.rotation.z = s * (0.25 + Math.sin(S.t * 26) * 0.75) * f; w.scale.setScalar(0.4 + 0.6 * f); });
   }
 
@@ -6366,30 +6367,34 @@ const YARD = (() => {
   function stack(lay) {
     for (const c of cans) W.remove(c.m); cans = lay.p.map(([u, r], i) => { const m = K.prop(W, 'can' + (i % 5), canG(CANC[i % 5])); const p = V3(TB.x, TOP + CH / 2 + r * CH, TB.z + u * CR * 2.08); m.position.copy(p); m.rotation.set(0, i * 1.7, 0); return { m, p, v: V3(), w: V3(), u, r, dyn: false, down: false, rest: 0, sup: r ? lay.p.map((q, k) => [q, k]).filter(([q]) => q[1] === r - 1 && Math.abs(q[0] - u) < 0.6).map(([, k]) => k) : [] }; });
   }
-  function build() {
-    cocks = []; cans = []; playing = null; kids = {}; const b = new B(), r = rng(77);
-    // sân gà: swept earth inside a low ring of woven bamboo
-    b.use(MT.SOIL).add(G.disc, M(RING.x, 0.02, RING.z, 1.3, 1, 1.3), C('#c49a63')); for (let i = 0; i < 44; i++) { const a = i / 44 * TAU, p = V3(RING.x + Math.cos(a) * 1.32, 0, RING.z + Math.sin(a) * 1.32); b.use(MT.WOODV).cyl(p, p.clone().setY(0.24 + r() * 0.03), 0.014, 0.014, C('#b89f5f'), C('#8a6d3c'), 5); } b.use(MT.STRAW); for (const y of [0.07, 0.14, 0.21]) for (let i = 0; i < 44; i++) { const a = i / 44 * TAU, a2 = (i + 1) / 44 * TAU, q = (k, j) => 1.32 + (j % 2 ? 0.018 : -0.018) * (y > 0.1 && y < 0.2 ? -1 : 1); b.cyl(V3(RING.x + Math.cos(a) * q(a, i), y, RING.z + Math.sin(a) * q(a, i)), V3(RING.x + Math.cos(a2) * q(a2, i + 1), y, RING.z + Math.sin(a2) * q(a2, i + 1)), 0.012, 0.012, C('#c9ac6c'), C('#a8884a'), 5); }
-    // bàn xếp lon, vạch ném
-    b.use(MT.WOODZ).box(TB.x, TOP - 0.02, TB.z, 0.42, 0.04, 1.6, C('#8a5f3a'), C('#a5764a')); for (const s of [-1, 1]) for (const q of [-1, 1]) b.use(MT.WOODV).box(TB.x + q * 0.15, TOP / 2 - 0.02, TB.z + s * 0.68, 0.06, TOP - 0.04, 0.06, C('#7b5636')); b.use(MT.GEN).box(LINE_X, 0.02, TB.z, 0.07, 0.006, 2.4, C('#f3eedd')); S.cols.push(box3(TB.x - 0.21, TB.z - 0.8, TB.x + 0.21, TB.z + 0.8, TOP));
-    b.use(MT.CLOTH).box(TB.x - 1.6, 0.95, TB.z, 0.03, 1.5, 3.0, C('#7d95ab'), C('#a9bccb')); for (const s of [-1, 1]) b.use(MT.WOODV).cyl(V3(TB.x - 1.6, 0, TB.z + s * 1.5), V3(TB.x - 1.6, 1.9, TB.z + s * 1.5), 0.03, 0.035, C('#8a6d3c'), C('#b89f5f'), 6);
-    W.add(b.mesh(MAT.v)); stack(LAY[0]);
+  // sân gà trong xóm (Chương 1): swept earth inside a low ring of woven bamboo
+  function village() {
+    cocks = []; playing = null; kids = {}; const b = new B(), r = rng(77);
+    b.use(MT.SOIL).add(G.disc, M(RING.x, GY + 0.012, RING.z, 1.3, 1, 1.3), C('#c49a63')); for (let i = 0; i < 44; i++) { const a = i / 44 * TAU, p = V3(RING.x + Math.cos(a) * 1.32, 0, RING.z + Math.sin(a) * 1.32); b.use(MT.WOODV).cyl(p, p.clone().setY(0.24 + r() * 0.03), 0.014, 0.014, C('#b89f5f'), C('#8a6d3c'), 5); } b.use(MT.STRAW); for (const y of [0.07, 0.14, 0.21]) for (let i = 0; i < 44; i++) { const a = i / 44 * TAU, a2 = (i + 1) / 44 * TAU, q = (k, j) => 1.32 + (j % 2 ? 0.018 : -0.018) * (y > 0.1 && y < 0.2 ? -1 : 1); b.cyl(V3(RING.x + Math.cos(a) * q(a, i), y, RING.z + Math.sin(a) * q(a, i)), V3(RING.x + Math.cos(a2) * q(a2, i + 1), y, RING.z + Math.sin(a2) * q(a2, i + 1)), 0.012, 0.012, C('#c9ac6c'), C('#a8884a'), 5); }
+    W.add(b.mesh(MAT.v));
     const A1 = cock('trong'), A2 = cock('ogay'); A1.pos.set(RING.x - 0.45, 0, RING.z); A2.pos.set(RING.x + 0.45, 0, RING.z); cocks = [A1, A2];
     anim.push({ update(dt) { if (playing === 'ga') return; cocks.forEach((c, i) => { const t = S.t * 0.6 + i * 2.4, s = i ? 1 : -1, u = (t * 0.35) % 1; c.pos.set(RING.x + s * (0.42 + 0.12 * Math.sin(t)), 0, RING.z + Math.sin(t * 0.8) * 0.3); c.yaw = (i ? -Math.PI / 2 : Math.PI / 2) + Math.sin(t) * 0.4; c.sp = Math.abs(Math.cos(t)) * 0.3; c.peck = u > 0.6 ? Math.max(0, Math.sin(S.t * 6)) : 0; c.rf = u < 0.25 ? 1 : 0.1; c.flap = u < 0.12 ? 0.8 : 0; c.pitch = u < 0.12 ? 0.25 : 0; c.y = 0; draw(c, dt || 0.016); }); } });
-    S.inter.push({ kind: 'ga', p: V3(RING.x, 0.8, RING.z + 1.4), r: 2.1 }, { kind: 'lon', p: V3(LINE_X, 0.8, TB.z), r: 1.9 });
+    S.inter.push({ kind: 'ga', p: V3(RING.x, 0.8, RING.z + 1.4), r: 2.1 });
+    { const s = K.scene('sanga', RING.x, RING.z, { far: 55, lines: ['b2|Gà Tía nhà tớ bất bại xóm này đó!', 'g0|Gáy lên đi Gà Ô ơi!', 'b1|Con nào bỏ chạy trước là thua nha!'] }); kids.ga = s; s.lamp = LIGHTS.add(V3(RING.x - 0.4, 1.1, RING.z - 1.2), 0xffb060, 7); s.lampK = 1.1;
+      [['b1', -0.95, -1.75], ['g0', 0.1, -2.0], ['b2', 1.1, -1.7]].forEach(([k, x, z], i) => K.npc(s, k, RING.x + x, RING.z + z, RING.x, RING.z + 0.4, (n, dt, t) => { const u = (t * 0.13 + i * 0.33) % 1; if (i === 0) K.squat(n.R, 0.4); else K.stand(n.R, 0.22); if (u < 0.3) K.clap(n.R, t); else if (u < 0.5) K.arm(n.R, 1, -1.35 + Math.sin(t * 6) * 0.2, 0.05, -0.2); else { K.arm(n.R, 0, -0.5, 0.0, -0.8); K.arm(n.R, 1, -0.5, 0.0, -0.8); } })); }
   }
+  // sân trường (Chương 2): bàn ném lon, bàn ô ăn quan
   function people() {
-    build();
-    { const s = K.scene('sanga', RING.x, RING.z, { far: 55, lines: ['ub2|Gà Tía của tớ bất bại sân trường này đó!', 'ug0|Gáy lên đi Gà Ô ơi!', 'ub1|Con nào bỏ chạy trước là thua nha!'] }); kids.ga = s;
-      [['ub1', -0.95, -1.75], ['ug0', 0.1, -2.0], ['ub2', 1.1, -1.7]].forEach(([k, x, z], i) => K.npc(s, k, RING.x + x, RING.z + z, RING.x, RING.z + 0.4, (n, dt, t) => { const u = (t * 0.13 + i * 0.33) % 1; if (i === 0) K.squat(n.R, 0.4); else K.stand(n.R, 0.22); if (u < 0.3) K.clap(n.R, t); else if (u < 0.5) K.arm(n.R, 1, -1.35 + Math.sin(t * 6) * 0.2, 0.05, -0.2); else { K.arm(n.R, 0, -0.5, 0.0, -0.8); K.arm(n.R, 1, -0.5, 0.0, -0.8); } })); }
+    cans = []; playing = null; kids = {}; const b = new B();
+    b.use(MT.WOODZ).box(TB.x, TOP - 0.02, TB.z, 0.42, 0.04, 1.6, C('#8a5f3a'), C('#a5764a')); for (const s of [-1, 1]) for (const q of [-1, 1]) b.use(MT.WOODV).box(TB.x + q * 0.15, TOP / 2 - 0.02, TB.z + s * 0.68, 0.06, TOP - 0.04, 0.06, C('#7b5636')); b.use(MT.GEN).box(LINE_X, 0.02, TB.z, 0.07, 0.006, 2.4, C('#f3eedd')); S.cols.push(box3(TB.x - 0.21, TB.z - 0.8, TB.x + 0.21, TB.z + 0.8, TOP));
+    b.use(MT.CLOTH).box(TB.x - 1.6, 0.95, TB.z, 0.03, 1.5, 3.0, C('#7d95ab'), C('#a9bccb')); for (const s of [-1, 1]) b.use(MT.WOODV).cyl(V3(TB.x - 1.6, 0, TB.z + s * 1.5), V3(TB.x - 1.6, 1.9, TB.z + s * 1.5), 0.03, 0.035, C('#8a6d3c'), C('#b89f5f'), 6);
+    W.add(b.mesh(MAT.v)); stack(LAY[0]); S.inter.push({ kind: 'lon', p: V3(LINE_X, 0.8, TB.z), r: 1.9 }, { kind: 'oaq', p: V3(OA.x, 0.8, OA.z + 1.5), r: 2.1 });
     { const s = K.scene('nemlon', LINE_X + 0.8, TB.z, { far: 55, lines: ['ug2|Ném thấp thôi, trúng hàng dưới là đổ hết!', 'ub0|Tớ hạ được chín lon lận nha!', 'ug2|Dép tớ đâu rồi, ai ném mất tiêu?'] }); kids.lon = s;
       [['ub0', 1.0, -1.9], ['ug2', 0.6, 1.9]].forEach(([k, x, z], i) => K.npc(s, k, LINE_X + x, TB.z + z, TB.x, TB.z, (n, dt, t) => { const u = (t * 0.16 + i * 0.5) % 1; K.stand(n.R, 0.06); if (u < 0.22) { const q = u / 0.22; K.arm(n.R, 1, q < 0.6 ? -2.7 : lerp(-2.7, -0.7, (q - 0.6) / 0.4), 0.1, -0.5); K.arm(n.R, 0, -0.9, 0.1, -0.3); } else if (u > 0.7) K.clap(n.R, t); else { K.arm(n.R, 0, -0.2, 0.1, -0.3); K.arm(n.R, 1, -0.2, 0.1, -0.3); } })); }
+    oaqBoard();
+    { const s = K.scene('oanquan', OA.x, OA.z, { far: 55, lines: ['ug1|Tính cho kỹ rồi hãy rải nha!', 'ub1|Ăn quan được mười điểm lận đó!', 'ug0|Tới lượt cậu kìa, ngồi xuống đi!'] }); kids.oaq = s;
+      [['ug1', 0, -1.35], ['ub1', -1.75, -0.7], ['ug0', 1.8, -0.75]].forEach(([k, x, z], i) => K.npc(s, k, OA.x + x, OA.z + z, OA.x, OA.z, (n, dt, t) => { if (i) { K.stand(n.R, 0.3); if ((t * 0.12 + i * 0.4) % 1 < 0.25) K.clap(n.R, t); else { K.arm(n.R, 0, -0.6, 0.0, -1.0); K.arm(n.R, 1, -0.6, 0.0, -1.0); } return; } K.squat(n.R, 0.6); const h = OQ && OQ.reach; if (h) { K.arm(n.R, 1, -1.15, clamp((OA.x - h.x) * 0.55, -0.5, 0.6), -0.15); K.arm(n.R, 0, -0.75, -0.1, -1.2); } else { K.arm(n.R, 0, -0.85, -0.1, -1.2); K.arm(n.R, 1, -0.9 + Math.sin(t * 1.4) * 0.12, -0.05, -1.1); } })); }
   }
 
   // ================= chọi gà =================
   const FOES = [{ kind: 'ogay', name: 'Gà Ô', sp: 0.85, dmg: 13, hp: 90 }, { kind: 'xam', name: 'Gà Xám', sp: 1.08, dmg: 15, hp: 105 }, { kind: 'chuoi', name: 'Gà Chuối', sp: 1.32, dmg: 17, hp: 120 }];
   function cockGame() {
-    if (document.pointerLockElement) document.exitPointerLock(); playing = 'ga'; model.visible = false; toastT = 0; const c2 = SCHOOL.ch(), restore = pads('Né', 'Đá', 'Gáy'), ax = RING.x, az = RING.z, crowd = kids.ga.N;
+    if (document.pointerLockElement) document.exitPointerLock(); playing = 'ga'; model.visible = false; toastT = 0; chapT = 0; const c2 = pr, restore = pads('Né', 'Đá', 'Gáy'), ax = RING.x, az = RING.z, crowd = kids.ga.N;
     const me = cocks[0]; let op = null; const st = { i: 0, ph: 'ready', t: 0, hp: 1, ohp: 1, stam: 1, os: 'circle', ot: 1.2, ms: '', mt: 0, dcd: 0, kcd: 0, ccd: 0, msg: '', gt: 0, tries: 0, mx: -0.5, ox: 0.5, wins: 0, sway: 0 };
     const foe = () => FOES[st.i], say = (t, d = 1.4) => { st.msg = t; st.gt = d; };
     const next = () => { if (op) W.remove(op.g); if (st.i === 0 && cocks[1].kind === 'ogay') op = cocks[1]; else { W.remove(cocks[1].g); op = cock(foe().kind); cocks[1] = op; } if (!op.g.parent) W.add(op.g); start(); };
@@ -6416,7 +6421,7 @@ const YARD = (() => {
             else if (st.os === 'strike') { st.os = st.miss ? 'open' : 'circle'; st.ot = st.miss ? 1.15 / Math.sqrt(v) : (0.8 + Math.random() * 0.9) / v; st.miss = false; }
             else { st.os = 'circle'; st.ot = (0.7 + Math.random() * 1.0) / v; } }
           if (st.os === 'strike' && st.ot < 0.2 && !st.sh) { st.sh = true; if (st.ms === 'dodge') { st.miss = true; say(`Né đẹp! ${F.name} hở sườn, ĐÁ!`, 1.0); } else hurt(F.dmg); }
-          if (st.ohp <= 0) { st.ph = 'won'; st.t = 0; st.wins++; S.cheerT = 3; Snd.sfx('chime'); Snd.sfx('crow'); c2.ga = Math.max(c2.ga, st.i + 1); save(); const n = crowd[st.i % 3]; speak(n, any(['Trời ơi, gà tớ chịu thua rồi!', 'Hay quá! Gà cậu giỏi ghê!'])); }
+          if (st.ohp <= 0) { st.ph = 'won'; st.t = 0; st.wins++; S.cheerT = 3; Snd.sfx('chime'); Snd.sfx('crow'); c2.ga = Math.max(c2.ga || 0, st.i + 1); save(); const n = crowd[st.i % 3]; speak(n, any(['Trời ơi, gà tớ chịu thua rồi!', 'Hay quá! Gà cậu giỏi ghê!'])); }
           else if (st.hp <= 0) { st.ph = 'lost'; st.t = 0; st.tries++; speak(crowd[st.i % 3], any(['Hê hê, gà cậu bỏ chạy rồi!', 'Cho nó nghỉ chút rồi chơi lại nha!'])); }
         } else if (st.t > 1.2 && (crow || kick)) { if (st.ph === 'lost') start(); else if (st.i < 2) { st.i++; st.tries = 0; next(); } else { endGame(); return; } }
         if (hit('KeyR')) { st.i = 0; st.tries = 0; next(); } if (hit('Enter')) { endGame(); return; }
@@ -6433,16 +6438,16 @@ const YARD = (() => {
         for (const f of fl) if (f.t > 0) { f.t -= dt; f.v.y -= 1.9 * dt; f.v.multiplyScalar(Math.exp(-1.4 * dt)); f.m.position.addScaledVector(f.v, dt); f.m.rotation.set(S.t * 3, S.t * 2, Math.sin(S.t * 6)); if (f.t <= 0 || f.m.position.y < 0.02) { f.t = 0; f.m.position.y = -9; } }
         const por = camera.aspect < 1; camTo(V3(ax + Math.sin(S.t * 0.2) * 0.15, por ? 1.25 : 0.95, az + (por ? 3.0 : 2.25)), V3(ax, por ? 0.2 : 0.34, az), dt, 5); const fv = por ? 58 : 42; if (Math.abs(camera.fov - fv) > 0.05) { camera.fov += (fv - camera.fov) * 0.12; camera.updateProjectionMatrix(); }
         const how = key('A né  ·  D đá  ·  SPACE gáy (hồi sức, doạ đối thủ)  ·  Esc thoát', 'Né khi đối thủ xù lông, rồi Đá lúc nó hở sườn. Gáy để hồi sức.'), go = key('Bấm SPACE', 'Bấm nút Gáy');
-        mini(`CHỌI GÀ  –  Trận ${st.i + 1}/3: Gà Tía gặp ${foe().name}\n${st.ph === 'ready' ? how + `\n${go} để vào trận` : st.ph === 'won' && st.t > 1 ? (st.i < 2 ? `${foe().name} chịu thua, chạy mất dép!  ${go} để gặp ${FOES[st.i + 1].name}` : `Gà Tía vô địch sân trường!  ${go} để kết thúc`) : st.ph === 'lost' && st.t > 1 ? `Gà Tía chạy mất rồi.  ${go} để đấu lại` : st.gt > 0 ? st.msg : how}`, [['Gà Tía', st.hp, '#e0562f'], [foe().name, st.ohp, '#6d7f9c'], ['Sức', st.stam, '#ffcf3a']]);
+        mini(`CHỌI GÀ  –  Trận ${st.i + 1}/3: Gà Tía gặp ${foe().name}\n${st.ph === 'ready' ? how + `\n${go} để vào trận` : st.ph === 'won' && st.t > 1 ? (st.i < 2 ? `${foe().name} chịu thua, chạy mất dép!  ${go} để gặp ${FOES[st.i + 1].name}` : `Gà Tía vô địch cả xóm!  ${go} để kết thúc`) : st.ph === 'lost' && st.t > 1 ? `Gà Tía chạy mất rồi.  ${go} để đấu lại` : st.gt > 0 ? st.msg : how}`, [['Gà Tía', st.hp, '#e0562f'], [foe().name, st.ohp, '#6d7f9c'], ['Sức', st.stam, '#ffcf3a']]);
       },
-      end() { restore(); playing = null; for (const f of fl) W.remove(f.m); if (cocks[1].kind !== 'ogay') { W.remove(cocks[1].g); cocks[1] = cock('ogay'); } cocks.forEach((c) => { c.g.visible = true; c.y = c.pitch = 0; }); P.pos.set(RING.x, 0, RING.z + 1.9); P.vel.set(0, 0, 0); P.facing = Math.PI; if (st.wins) toast(c2.ga >= 3 ? 'Gà Tía vô địch sân trường!\nTrận nào thua thì vỗ cánh chạy, xong lại mổ thóc chung một mẹt.' : `Gà Tía đã thắng ${c2.ga}/3 đối thủ.`); },
+      end() { restore(); playing = null; for (const f of fl) W.remove(f.m); if (cocks[1].kind !== 'ogay') { W.remove(cocks[1].g); cocks[1] = cock('ogay'); } cocks.forEach((c) => { c.g.visible = true; c.y = c.pitch = 0; }); P.pos.set(RING.x, GY, RING.z + 1.9); P.vel.set(0, 0, 0); P.facing = Math.PI; if (st.wins) toast(c2.ga >= 3 ? 'Gà Tía vô địch cả xóm!\nTrận nào thua thì vỗ cánh chạy, xong lại mổ thóc chung một mẹt.' : `Gà Tía đã thắng ${c2.ga}/3 đối thủ.`); },
     };
   }
 
   // ================= ném lon =================
   const sandalG = (b) => { const w = C('#f1eee4'), h = C('#dcd7c8'); b.use(MT.GEN); const pt = (i, k) => { const a = i / 14 * TAU; return V3(Math.sin(a) * (0.042 + 0.008 * Math.cos(a)) * k, 0, Math.cos(a) * 0.105 * k); }; for (let i = 0; i < 14; i++) { const p = pt(i, 1), q = pt(i + 1, 1), up = V3(0, 0.022, 0); b.tri(V3(0, 0.022, 0), p.clone().add(up), q.clone().add(up), w); b.tri(V3(0, 0, 0), q, p, h); b.tri(p, q, q.clone().add(up), h); b.tri(p, q.clone().add(up), p.clone().add(up), h); } for (let k = 0; k < 7; k++) { const z = 0.01 + k * 0.011, f = (a) => V3(Math.cos(a) * 0.05, 0.02 + Math.sin(a) * 0.042, z); for (let i = 0; i < 6; i++) b.cyl(f(i / 6 * Math.PI), f((i + 1) / 6 * Math.PI), 0.0055, 0.0055, w, w, 4); } };
   function canGame() {
-    if (document.pointerLockElement) document.exitPointerLock(); playing = 'lon'; toastT = 0; const c2 = SCHOOL.ch(), g = mgGroup(), restore = pads('‹ Trái', 'Phải ›', 'Giữ rồi thả'), crowd = kids.lon.N, TH = 0.2;
+    if (document.pointerLockElement) document.exitPointerLock(); playing = 'lon'; toastT = 0; chapT = 0; const c2 = SCHOOL.ch(), g = mgGroup(), restore = pads('‹ Trái', 'Phải ›', 'Giữ rồi thả'), crowd = kids.lon.N, TH = 0.2;
     const st = { i: 0, left: 0, a: 0, pt: 0, pw: 0, chg: false, ph: 'aim', t: 0, tot: 0, hit: 0, msg: '', gt: 0, arm: 0 }, dots = Array.from({ length: 9 }, () => { const m = new T.Mesh(SPHN, new T.MeshBasicMaterial({ color: 0xfff0c0, transparent: true, opacity: 0.85 })); g.add(m); return m; });
     const shoe = K.prop(g, 'dep', sandalG, 0, -9, 0), sp = V3(), sv = V3(); shoe.scale.setScalar(1.25); let fly = false;
     const load = () => { stack(LAY[st.i]); st.left = 3 + (st.i ? 1 : 0); st.ph = 'aim'; st.t = 0; st.a = 0; st.base = st.tot; }; load();
@@ -6486,7 +6491,90 @@ const YARD = (() => {
       end() { restore(); playing = null; P.thr = 0; c2.lon = Math.max(c2.lon, st.tot); stack(LAY[0]); P.pos.set(LINE_X + 0.6, 0, TB.z); if (st.tot) toast(`Ném lon: hạ ${st.tot} lon.  Kỷ lục: ${c2.lon}/25\nXong trận, cả bọn chạy đi tìm lại dép.`); },
     };
   }
-  return { people, cockGame, canGame, RING, TB, LINE_X, get cans() { return cans; } };
+  // ================= ô ăn quan =================
+  // cells 0-4: your row, left to right · 5: right quan · 6-10: the other row, right to left · 11: left quan
+  let OQ = null; const CW = 0.36, CD = 0.46, isQ = (i) => i === 5 || i === 11, nx = (i, d) => (i + d + 12) % 12;
+  const cellP = (i) => (i < 5 ? V3(OA.x + (i - 2) * CW, 0, OA.z + CD / 2) : i === 5 ? V3(OA.x + 2.5 * CW + 0.17, 0, OA.z) : i < 11 ? V3(OA.x + (8 - i) * CW, 0, OA.z - CD / 2) : V3(OA.x - 2.5 * CW - 0.17, 0, OA.z));
+  const fresh = () => ({ c: Array.from({ length: 12 }, (_, i) => (isQ(i) ? 0 : 5)), q: [5, 11].reduce((o, i) => ((o[i] = 1), o), {}), s: [0, 0] });
+  const val = (G, i) => G.c[i] + (G.q[i] ? 10 : 0), some = (G, i) => G.c[i] > 0 || !!G.q[i], rowOf = (w) => (w ? [6, 7, 8, 9, 10] : [0, 1, 2, 3, 4]), over = (G) => !some(G, 5) && !some(G, 11);
+  // the rules, one small step at a time: ['pick', cell] ['drop', cell] ['eat', cell]
+  function* moves(G, who, i, d) {
+    let hand = G.c[i], guard = 0; G.c[i] = 0; yield ['pick', i]; let at = i;
+    while (guard++ < 60) {
+      while (hand > 0) { at = nx(at, d); G.c[at]++; hand--; yield ['drop', at]; }
+      let n = nx(at, d);
+      if (some(G, n)) { if (isQ(n)) return; hand = G.c[n]; G.c[n] = 0; at = n; yield ['pick', n]; continue; }
+      while (!some(G, n) && some(G, nx(n, d))) { const e = nx(n, d), v = val(G, e); G.s[who] += v; G.c[e] = 0; if (G.q[e]) G.q[e] = 0; yield ['eat', e, v]; n = nx(e, d); }
+      return;
+    }
+  }
+  const copy = (G) => ({ c: G.c.slice(), q: Object.assign({}, G.q), s: G.s.slice() }), sim = (G, w, i, d) => { const H = copy(G); for (const _ of moves(H, w, i, d)); return H; };
+  const options = (G, w) => { const o = []; for (const i of rowOf(w)) if (G.c[i]) for (const d of [1, -1]) o.push([i, d]); return o; };
+  function think(G, w, lv) {
+    const o = options(G, w); if (lv === 0 && Math.random() < 0.5) return any(o); let best = null, bv = -1e9;
+    for (const [i, d] of o) { const H = sim(G, w, i, d); let v = H.s[w] - G.s[w]; if (lv > 0 && !over(H)) { let rv = 0; for (const [a, b] of options(H, 1 - w)) rv = Math.max(rv, sim(H, 1 - w, a, b).s[1 - w] - H.s[1 - w]); v -= rv * (lv > 1 ? 0.95 : 0.4); } v += Math.random() * (lv > 1 ? 0.3 : 1.5); if (v > bv) { bv = v; best = [i, d]; } } return best;
+  }
+  function oaqBoard() {
+    const b = new B(), ch = C('#f3eedd'), y = 0.024, W2 = 2.5 * CW; b.use(MT.SOIL).add(G.disc, M(OA.x, 0.014, OA.z, 1.75, 1, 1.15), C('#8d6a45')); b.use(MT.GEN); const ln = (x0, z0, x1, z1) => { const L = Math.hypot(x1 - x0, z1 - z0); b.box((x0 + x1) / 2 + OA.x, y, (z0 + z1) / 2 + OA.z, L, 0.005, 0.016, ch, null, -Math.atan2(z1 - z0, x1 - x0)); };
+    for (const z of [-CD, 0, CD]) ln(-W2, z, W2, z); for (let i = 0; i <= 5; i++) ln(-W2 + i * CW, -CD, -W2 + i * CW, CD); for (const s of [-1, 1]) for (let i = 0; i < 12; i++) { const a = -Math.PI / 2 + i / 12 * Math.PI, a2 = -Math.PI / 2 + (i + 1) / 12 * Math.PI; ln(s * (W2 + Math.cos(a) * 0.42), Math.sin(a) * CD, s * (W2 + Math.cos(a2) * 0.42), Math.sin(a2) * CD); }
+    W.add(b.mesh(MAT.v));
+    const im = new T.InstancedMesh(SPHN, new T.MeshStandardMaterial({ roughness: 0.55 }), 50); im.frustumCulled = false; im.castShadow = true; const r = rng(31); for (let i = 0; i < 50; i++) im.setColorAt(i, C(['#d9d2c0', '#8f8a80', '#b98a62', '#6f7a80', '#c9b48a'][i % 5]).multiplyScalar(0.85 + r() * 0.3)); W.add(im);
+    const big = [0, 1].map((k) => { const m = K.prop(W, 'quan' + k, (q) => q.use(MT.STONE).blob(0, 0, 0, 0.085, 0.055, 0.075, C(k ? '#4f6d86' : '#a34a35'), C(k ? '#2f4456' : '#6b2c20'), 2 + k, 0.16)); return m; });
+    const tag = Array.from({ length: 12 }, () => { const cv = document.createElement('canvas'); cv.width = cv.height = 64; const t = new T.CanvasTexture(cv), m = new T.Sprite(new T.SpriteMaterial({ map: t, transparent: true, depthTest: false, toneMapped: false, fog: false })); m.scale.setScalar(0.15); m.renderOrder = 5; m.visible = false; m.n = null; W.add(m); return Object.assign(m, { cv, t }); });
+    const st = Array.from({ length: 52 }, (_, i) => ({ p: V3(), g: V3(), t: 1, h: 0, cell: -1, big: i > 49 })); OQ = { im, big, tag, st, cells: [], reach: null }; layout(fresh(), true);
+    anim.push({ update(dt) { const m4 = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(), sc = V3(); let dirty = OQ.dirty; for (const o of st) if (o.t < 1) dirty = true; if (!dirty) return; OQ.dirty = false;
+      st.forEach((o, i) => { if (o.t < 1) { o.t = Math.min(1, o.t + dt * (OQ.fast ? 14 : 5.5)); o.p.lerp(o.g, o.t >= 1 ? 1 : 1 - Math.exp(-dt * (OQ.fast ? 40 : 16))); } const up = Math.sin(Math.PI * o.t) * o.h; if (o.big) { const m = big[i - 50]; m.position.set(o.p.x, o.p.y + up + 0.05, o.p.z); m.rotation.y = i; } else { e.set(0, i * 1.9, 0); q.setFromEuler(e); m4.compose(V3(o.p.x, o.p.y + up + 0.034, o.p.z), q, sc.set(0.03, 0.021, 0.026)); im.setMatrixAt(i, m4); } }); im.instanceMatrix.needsUpdate = true; } });
+  }
+  const slot = (i, k) => { const c = cellP(i), a = k * 2.4 + i, d = Math.min(0.036 * Math.sqrt(k + (isQ(i) ? 6 : 0.2)), 0.15); return V3(c.x + Math.cos(a) * d, 0.02 + Math.floor(k / 14) * 0.028, c.z + Math.sin(a) * d * 1.2); };
+  const pile = (w, k) => { const a = k * 2.4, d = 0.035 * Math.sqrt(k + 0.3); return V3(OA.x + (w ? -1.0 : 1.0) + Math.cos(a) * d, 0.02, OA.z + (w ? -1 : 1) * (innerWidth < innerHeight ? 0.66 : 0.86) + Math.sin(a) * d); };
+  const send = (o, g, h) => { o.g.copy(g); o.t = 0; o.h = h; };
+  function layout(G, snap) { const O = OQ; O.cells = Array.from({ length: 12 }, () => []); O.pile = [[], []]; let k = 0; for (let i = 0; i < 12; i++) { for (let j = 0; j < G.c[i]; j++) O.cells[i].push(k++); if (G.q[i]) O.cells[i].push(i === 5 ? 50 : 51); } O.cells.forEach((L, i) => L.forEach((id, j) => { const o = O.st[id], g = o.big ? cellP(i) : slot(i, j); if (snap) { o.p.copy(g); o.g.copy(g); o.t = 1; } else send(o, g, 0.2); })); O.dirty = true; O.hand = []; }
+  function oaqGame() {
+    if (document.pointerLockElement) document.exitPointerLock(); playing = 'oaq'; model.visible = false; toastT = 0; chapT = 0; const c2 = SCHOOL.ch(), g = mgGroup(), O = OQ, FO = kids.oaq.N[0], restore = pads('‹', '›', 'Chọn'), gA = $('gAct'), pL = document.querySelector('#gPad .pa'), pR = document.querySelector('#gPad .pd');
+    const lv0 = () => Math.min(2, c2.oaq || 0), LV = ['Thảo mới tập chơi', 'Thảo biết tính rồi', 'Thảo tính như thần']; let G = fresh(), lv = lv0(); layout(G, false);
+    const st = { ph: 'pick', sel: 2, t: 0, w: 0, turn: 0, run: null, wait: 0, msg: '', mt: 0, res: null, G: () => G };
+    const flat = (pts, col, op) => { const bb = new B(); bb.use(MT.GEN); for (const q of pts) bb.tri(...q, C('#ffffff')); const m = bb.mesh(new T.MeshBasicMaterial({ color: col, transparent: true, opacity: op, depthTest: false, side: T.DoubleSide, fog: false, toneMapped: false }), false); m.renderOrder = 4; g.add(m); return m; };
+    const hw = CW / 2 - 0.012, hd = CD / 2 - 0.012, fr = flat([[V3(-hw, 0, -hd), V3(-hw, 0, hd), V3(hw, 0, hd)], [V3(-hw, 0, -hd), V3(hw, 0, hd), V3(hw, 0, -hd)]], 0xffd35a, 0.42), aL = flat([[V3(-0.34, 0, 0), V3(-0.2, 0, -0.09), V3(-0.2, 0, 0.09)]], 0xffe99a, 0.95), aR = flat([[V3(0.34, 0, 0), V3(0.2, 0, 0.09), V3(0.2, 0, -0.09)]], 0xffe99a, 0.95);
+    const say = (t, d = 2.2) => { st.msg = t; st.mt = d; };
+    const legal = () => rowOf(0).filter((i) => G.c[i]); const fixSel = () => { if (!G.c[st.sel]) st.sel = legal().sort((a, b) => Math.abs(a - st.sel) - Math.abs(b - st.sel))[0]; };
+    const refill = (w) => { if (rowOf(w).some((i) => G.c[i])) return; const src = O.pile[w].filter((id) => id < 50); for (const i of rowOf(w)) { G.c[i] = 1; G.s[w]--; let id = src.pop(); if (id != null) O.pile[w].splice(O.pile[w].indexOf(id), 1); else { const ow = O.pile[1 - w].filter((k) => k < 50); id = ow.pop(); if (id != null) O.pile[1 - w].splice(O.pile[1 - w].indexOf(id), 1); } if (id != null) { O.cells[i].push(id); send(O.st[id], slot(i, 0), 0.3); } } say(w ? 'Thảo hết quân, phải bỏ 5 viên ra rải tiếp.' : 'Hết quân rồi, bạn bỏ 5 viên ra rải tiếp.', 2.6); };
+    const begin = (w) => { st.w = w; st.turn++; if (over(G) || st.turn > 160) return finish(); refill(w); st.t = 0; if (w) { st.ph = 'think'; } else { st.ph = 'pick'; fixSel(); } };
+    const go = (i, d) => { st.ph = 'run'; st.run = moves(G, st.w, i, d); st.wait = 0; st.ate = 0; O.hand = []; };
+    const tickRun = () => { const r = st.run.next(); if (r.done) { st.run = null; O.reach = null; st.ph = 'settle'; st.t = 0; if (st.ate) { say(st.w ? `Thảo ăn được ${st.ate} điểm.` : `Bạn ăn được ${st.ate} điểm!`, 2.4); if (!st.w && st.ate >= 10) { S.cheerT = 2; speak(FO, any(['Trời ơi, mất quan rồi!', 'Hay vậy trời!'])); } else if (st.w && st.ate >= 10) speak(FO, any(['Hì hì, ăn quan nè!', 'Tớ tính trước rồi đó!'])); } return; }
+      const [k, i, v] = r.value; O.reach = st.w ? cellP(i) : null; if (k === 'pick') { O.hand = O.cells[i].filter((id) => id < 50); O.cells[i] = O.cells[i].filter((id) => id > 49); const c = cellP(i); O.hand.forEach((id, j) => send(O.st[id], V3(c.x + (j % 5 - 2) * 0.03, 0.26 + (j % 3) * 0.02, c.z + (st.w ? -0.1 : 0.1)), 0)); Snd.sfx('flick'); st.wait = 0.34; }
+      else if (k === 'drop') { const id = O.hand.pop(); O.cells[i].push(id); send(O.st[id], slot(i, O.cells[i].filter((q) => q < 50).length - 1), 0.1); const c = cellP(i); O.hand.forEach((q, j) => send(O.st[q], V3(c.x + (j % 5 - 2) * 0.03, 0.26 + (j % 3) * 0.02, c.z + (st.w ? -0.1 : 0.1)), 0)); Snd.sfx('click'); st.wait = 0.2; }
+      else { for (const id of O.cells[i]) { O.pile[st.w].push(id); send(O.st[id], id > 49 ? pile(st.w, 0).add(V3(st.w ? -0.3 : 0.3, 0, 0)) : pile(st.w, O.pile[st.w].length), 0.3); } O.cells[i] = []; st.ate += v; Snd.sfx(v >= 10 ? 'chime' : 'clapp'); st.wait = 0.6; } };
+    const finish = () => { for (const w of [0, 1]) for (const i of rowOf(w)) { G.s[w] += G.c[i]; G.c[i] = 0; for (const id of O.cells[i]) { O.pile[w].push(id); send(O.st[id], pile(w, O.pile[w].length), 0.3); } O.cells[i] = []; } st.ph = 'end'; st.t = 0; const d = G.s[0] - G.s[1]; st.res = d > 0 ? 'win' : d < 0 ? 'lose' : 'draw'; if (d > 0) { c2.oaq = (c2.oaq || 0) + 1; S.cheerT = 3.5; Snd.sfx('chime'); } save(); speak(FO, 'Hết quan tàn dân, thu quân kéo về! ' + (d > 0 ? 'Cậu thắng rồi, giỏi ghê!' : d < 0 ? 'Tớ thắng rồi nha!' : 'Hoà rồi, chơi lại không?')); };
+    const again = () => { G = fresh(); lv = lv0(); layout(G, false); st.turn = 0; st.res = null; st.sel = 2; begin(0); };
+    // tap a square directly
+    const ray = new T.Raycaster(), pl = new T.Plane(V3(0, 1, 0), 0); let dn = null; const pt = (e) => (e.changedTouches ? e.changedTouches[0] : e), dnF = (e) => { const q = pt(e); dn = [q.clientX, q.clientY]; }, upF = (e) => { const q = pt(e); if (!dn || Math.hypot(q.clientX - dn[0], q.clientY - dn[1]) > 14) return; ray.setFromCamera(new T.Vector2(q.clientX / innerWidth * 2 - 1, 1 - q.clientY / innerHeight * 2), camera); const h = V3(); if (!ray.ray.intersectPlane(pl, h)) return; const x = (h.x - OA.x) / CW + 2.5, z = h.z - OA.z;
+      if (st.ph === 'dir') { const dx = h.x - cellP(st.sel).x; if (z > -0.06 && z < CD + 0.12 && Math.abs(dx) > hw * 0.75 && Math.abs(dx) < 0.45) { go(st.sel, dx > 0 ? 1 : -1); return; } }
+      if ((st.ph === 'pick' || st.ph === 'dir') && z > -0.05 && z < CD + 0.1 && x > 0 && x < 5) { const i = Math.floor(x); if (G.c[i]) { st.sel = i; st.ph = 'dir'; Snd.sfx('click'); } } };
+    const el = renderer.domElement, evs = [['touchstart', dnF], ['touchend', upF], ['mousedown', dnF], ['mouseup', upF]]; evs.forEach(([k, f]) => el.addEventListener(k, f, { passive: true }));
+    begin(0); let gains = null, gk = '';
+    return {
+      g, kind: 'oaq', st, api: { sim, options, moves, fresh, think, copy, over },
+      update(dt) {
+        st.t += dt; st.mt -= dt; const L = hit('KeyA', 'ArrowLeft'), R = hit('KeyD', 'ArrowRight'), ok = hit('Space'); O.fast = st.ph === 'run' && down('Space');
+        if (st.ph === 'pick') { if (L || R) { const a = legal(); let k = a.indexOf(st.sel); k = (k + (R ? 1 : -1) + a.length) % a.length; st.sel = a[k]; Snd.sfx('click'); } if (ok && st.t > 0.15) { st.ph = 'dir'; st.t = 0; Snd.sfx('click'); } }
+        else if (st.ph === 'dir') { if (L) go(st.sel, -1); else if (R) go(st.sel, 1); else if (ok) { st.ph = 'pick'; st.t = 0; } }
+        else if (st.ph === 'think') { if (st.t > 1.1) { const [i, d] = think(G, 1, lv); go(i, d); } }
+        else if (st.ph === 'run') { st.wait -= dt * (O.fast ? 4 : 1); let n = 0; while (st.run && st.wait <= 0 && n++ < 3) tickRun(); }
+        else if (st.ph === 'settle') { if (st.t > 0.7) begin(1 - st.w); }
+        else if (st.ph === 'end' && st.t > 1.2 && ok) { again(); return; }
+        if (hit('KeyR')) { again(); return; } if (hit('Enter')) { endGame(); return; }
+        const p = cellP(st.sel), my = st.ph === 'pick' || st.ph === 'dir'; fr.visible = my; aL.visible = aR.visible = st.ph === 'dir'; const q = Math.sin(S.t * 5) * 0.02; fr.position.set(p.x, 0.03, p.z); aL.position.set(p.x - q, 0.05, p.z); aR.position.set(p.x + q, 0.05, p.z); fr.material.opacity = st.ph === 'dir' ? 0.55 : 0.34 + 0.12 * Math.sin(S.t * 5);
+        O.tag.forEach((m, i) => { const n = O.cells[i].reduce((a, id) => a + (id > 49 ? 10 : 1), 0); const c = cellP(i); m.visible = true; m.position.set(c.x, 0.06, c.z + (i < 5 ? CD * 0.4 : isQ(i) ? CD * 0.62 : -CD * 0.4)); if (m.n !== n) { m.n = n; const x = m.cv.getContext('2d'); x.clearRect(0, 0, 64, 64); x.fillStyle = n ? 'rgba(40,28,18,.78)' : 'rgba(40,28,18,.35)'; x.beginPath(); x.arc(32, 32, 27, 0, TAU); x.fill(); x.fillStyle = '#fff6de'; x.font = '700 34px "Be Vietnam Pro",sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(n, 32, 34); m.t.needsUpdate = true; } });
+        const V = camera.aspect < 1, lab = st.ph === 'dir' ? (V ? ['▲ Rải lên', '▼ Rải xuống', 'Chọn lại'] : ['‹ Rải trái', 'Rải phải ›', 'Chọn lại']) : st.ph === 'end' ? ['‹', '›', 'Ván mới'] : st.ph === 'pick' ? (V ? ['▲ Ô trên', '▼ Ô dưới', 'Chọn ô'] : ['‹ Ô trước', 'Ô sau ›', 'Chọn ô']) : ['‹', '›', 'Rải nhanh']; [pL, pR, gA].forEach((e, i) => { if (e.textContent !== lab[i]) e.textContent = lab[i]; });
+        const por = camera.aspect < 1; camTo(por ? V3(OA.x + 1.0, 3.35, OA.z) : V3(OA.x, 2.25, OA.z + 1.85), por ? V3(OA.x + 0.12, 0, OA.z) : V3(OA.x, 0, OA.z + 0.12), dt, 5); const fv = por ? 56 : 46; if (Math.abs(camera.fov - fv) > 0.05) { camera.fov += (fv - camera.fov) * 0.12; camera.updateProjectionMatrix(); }
+        let tip = ''; if (st.ph === 'dir') { const k = st.sel + '/' + st.turn; if (gk !== k) { gk = k; gains = [-1, 1].map((d) => sim(G, 0, st.sel, d).s[0] - G.s[0]); } tip = lv < 2 ? (V ? `Rải lên ăn ${gains[0]}  ·  rải xuống ăn ${gains[1]}` : `Rải sang trái ăn ${gains[0]}  ·  sang phải ăn ${gains[1]}`) : key('A rải trái  ·  D rải phải  ·  SPACE chọn ô khác', 'Bấm nút hoặc chạm mũi tên để chọn hướng rải.'); }
+        const line = st.ph === 'end' ? `${st.res === 'win' ? 'Bạn thắng!' : st.res === 'lose' ? 'Thảo thắng ván này.' : 'Hoà nhau!'}  ${key('SPACE', 'Bấm "Ván mới"')} để chơi tiếp` : st.mt > 0 && !my ? st.msg : st.ph === 'dir' ? tip : st.ph === 'pick' ? (st.mt > 0 ? st.msg + '  ' : '') + key('Lượt bạn: A/D chọn ô, SPACE để bốc quân', `Lượt bạn: chạm một ô ở hàng ${V ? 'bên trái' : 'dưới'} để bốc quân`) : st.ph === 'think' ? 'Thảo đang tính...' : st.w ? 'Thảo đang rải quân' : 'Đang rải quân...';
+        mini(`Ô ĂN QUAN  –  Bạn ${G.s[0]}  :  ${G.s[1]} Thảo    (${LV[lv]})\n${line}`, []);
+      },
+      end() { restore(); evs.forEach(([k, f]) => el.removeEventListener(k, f)); playing = null; O.fast = false; O.reach = null; O.tag.forEach((m) => (m.visible = false)); layout(fresh(), false); P.pos.set(OA.x, 0, OA.z + 1.7); P.vel.set(0, 0, 0); P.facing = Math.PI; if (st.res) toast(`Ô ăn quan: đã thắng ${c2.oaq || 0} ván.\nHết quan tàn dân, thu quân kéo về.`); },
+    };
+  }
+  return { village, people, oaqGame, OA, cockGame, canGame, RING, TB, LINE_X, get cans() { return cans; } };
 })();
 // Phần 4: ánh sáng theo giờ, nhiệm vụ, giao diện, chuyển cảnh, trò chơi tuổi thơ, lưu game, vòng lặp.
 
@@ -6584,6 +6672,7 @@ function updateQuest() {
     if (!pr.marbles) todo.push([MARBLES.clone().add(V3(0, 0.5, 0)), 'Dưới gốc cây đa đầu làng, lũ trẻ để lại một ván bắn bi. Nhấn E để chơi.']);
     if (!pr.kite) todo.push([KITE_A.clone().add(V3(0, 0.5, 0)), 'Có một con diều buộc ở cọc tre ven đường. Ra đó thả diều, giữ diều bay cao 25 giây.']);
     if (pr.lantern === null) todo.push([LANTERN_T.clone().add(V3(0, 0.9, 0)), 'Trên chiếc bàn trước hiên nhà cuối làng có sẵn nan tre và giấy kính. Hãy làm một chiếc đèn ông sao.']);
+    if (!pr.ga) todo.push([YARD.RING.clone().add(V3(0, 0.8, 1.4)), 'Giữa xóm, tụi nhỏ đang mở hội chọi gà. Cho Gà Tía thi đấu một trận xem!']);
     todo.push(...STORY.todo(p));
     if (STORY.busy) todo.splice(0, todo.length, ...STORY.todo(p));
     todo.sort((a, b) => (STORY.busy ? 0 : a[0].distanceTo(p) - b[0].distanceTo(p)));
@@ -6609,7 +6698,7 @@ function updateHud() {
   setText('obj', `${guide.head}\n${guide.step}\n${S.guide ? dirLine() : '(Chỉ dẫn đang tắt — nhấn G để bật)'}`);
   setText('mem', S.world === 'school' ? `Việc tốt  ${SCHOOL.count()}/5` : `Ký ức  ${pr.mem.length}/${MEM.length}`);
   const tk = (b) => (b ? '[x]' : '[  ]');
-  setText('journal', S.journal && S.world === 'school' ? SCHOOL.journal() : S.journal ? `NHIỆM VỤ  (J ẩn/hiện)\nPhố Cũ\n${tk(pr.key)} Tìm chiếc chìa khóa\n${tk(pr.door)} Mở cánh cửa cổ\nChương 1 — Mùa Hè Bất Tận\n${tk(pr.mem.includes(0))} Ký ức: Cuộn băng cát-sét\n${tk(pr.fish >= 3)} Câu được 3 con cá (${Math.min(pr.fish, 3)}/3)\n${tk(pr.mem.includes(1))} Ký ức: Con thuyền giấy\n${tk(pr.mem.includes(2))} Ký ức: Chiếc đèn ông sao cũ\n${tk(pr.mem.includes(3))} Ký ức: Cuốn vở cũ\n${tk(pr.mem.includes(4))} Ký ức: Tát mương bắt cá\n${tk(pr.marbles)} Trò chơi: Bắn bi\n${tk(pr.kite)} Trò chơi: Thả diều\n${tk(pr.lantern !== null)} Trò chơi: Làm đèn ông sao${STORY.journal()}` : '');
+  setText('journal', S.journal && S.world === 'school' ? SCHOOL.journal() : S.journal ? `NHIỆM VỤ  (J ẩn/hiện)\nPhố Cũ\n${tk(pr.key)} Tìm chiếc chìa khóa\n${tk(pr.door)} Mở cánh cửa cổ\nChương 1 — Mùa Hè Bất Tận\n${tk(pr.mem.includes(0))} Ký ức: Cuộn băng cát-sét\n${tk(pr.fish >= 3)} Câu được 3 con cá (${Math.min(pr.fish, 3)}/3)\n${tk(pr.mem.includes(1))} Ký ức: Con thuyền giấy\n${tk(pr.mem.includes(2))} Ký ức: Chiếc đèn ông sao cũ\n${tk(pr.mem.includes(3))} Ký ức: Cuốn vở cũ\n${tk(pr.mem.includes(4))} Ký ức: Tát mương bắt cá\n${tk(pr.marbles)} Trò chơi: Bắn bi\n${tk(pr.kite)} Trò chơi: Thả diều\n${tk(pr.lantern !== null)} Trò chơi: Làm đèn ông sao\n${tk((pr.ga || 0) >= 3)} Trò chơi: Chọi gà (thắng ${pr.ga || 0}/3)${STORY.journal()}` : '');
   $('journal').style.display = S.journal ? '' : 'none';
   $('help').style.display = S.help ? '' : 'none';
 }
@@ -6627,6 +6716,7 @@ function label(it) {
     case 'marbles': return `[E]  Chơi bắn bi   (kỷ lục: ${pr.marblesBest}/6)`;
     case 'kite': return `[E]  Thả diều   (kỷ lục: ${pr.kiteBest.toFixed(0)} giây trên cao)`;
     case 'lantern': return pr.lantern !== null ? '[E]  Làm thêm một chiếc đèn ông sao' : '[E]  Làm đèn ông sao';
+    case 'ga': return `[E]  Chơi chọi gà   (thắng ${pr.ga || 0}/3)`;
     case 'fishing': return `[E]  Ngồi câu cá   (đã câu được ${pr.fish} con)`;
     case 'guava': return pr.ev && pr.ev.dog ? '[E]  Hái một quả ổi' : '[E]  Hái trộm ổi nhà bà Tư';
     case 'hide': return '[E]  Chui vào đống rơm để trốn!';
@@ -6710,7 +6800,7 @@ const mgGroup = () => { const g = new T.Group(); W.add(g); return g; };
 function startGame(kind) {
   if (document.pointerLockElement) document.exitPointerLock();
   S.mode = 'game'; $('mini').style.display = '';
-  if (kind === 'marbles') MG = marbles(); else if (kind === 'kite') MG = kiteGame(); else if (kind === 'lantern') MG = lanternGame(); else if (kind === 'ga') MG = YARD.cockGame(); else if (kind === 'lon') MG = YARD.canGame(); else if (kind === 'bike') MG = ACT.learnBike(SCHOOL.A.ba); else MG = fishingGame();
+  if (kind === 'marbles') MG = marbles(); else if (kind === 'kite') MG = kiteGame(); else if (kind === 'lantern') MG = lanternGame(); else if (kind === 'ga') MG = YARD.cockGame(); else if (kind === 'lon') MG = YARD.canGame(); else if (kind === 'oaq') MG = YARD.oaqGame(); else if (kind === 'bike') MG = ACT.learnBike(SCHOOL.A.ba); else MG = fishingGame();
   MG.kind = kind;
 }
 function endGame() {
@@ -6989,7 +7079,7 @@ function save() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(snapshot()
 function loadData() { try { return JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); } catch (e) { return null; } }
 function applySave(d) {
   if (!d) return false;
-  Object.assign(pr, d.progress || {});
+  Object.assign(pr, d.progress || {}); if (pr.ch2 && pr.ch2.ga) { pr.ga = Math.max(pr.ga || 0, pr.ch2.ga); delete pr.ch2.ga; }
   (d.world === 'school' ? buildSchool : d.world === 'country' ? buildCountry : buildVillage)();
   P.pos.set(...(d.pos || [0, 0, 38])); P.vel.set(0, 0, 0); S.rig.yaw = d.yaw || 0; S.hour = d.hour || 20.3; S.countryNight = !(d.world === 'country' && S.hour > 4.6 && S.hour < 19.4); if (d.world === 'school') { S.hour = clamp(d.hour || 7.8, 7.6, 10.5); S.countryNight = false; } else if (d.world !== 'country' && S.hour > 4.6 && S.hour < 19.4) S.hour = 20.3; P.facing = S.rig.yaw + Math.PI;
   return true;
@@ -7000,7 +7090,7 @@ try { window.claude?.hot?.snapshot?.(() => (S.mode === 'title' ? null : snapshot
 function begin(cont) {
   Snd.start();
   if (cont) { applySave(loadData()); toast('Chào mừng bạn trở lại.'); }
-  else { Object.assign(pr, { key: false, door: false, mem: [], marbles: false, marblesBest: 0, kite: false, kiteBest: 0, lantern: null, fish: 0, fishBest: 0, fishKind: 0, ev: null, ch2: null }); buildVillage(); P.pos.set(0, 0, 38); S.rig.yaw = 0; S.hour = 20.3; P.facing = Math.PI; }
+  else { Object.assign(pr, { key: false, door: false, mem: [], marbles: false, marblesBest: 0, kite: false, kiteBest: 0, lantern: null, fish: 0, fishBest: 0, fishKind: 0, ev: null, ch2: null, ga: 0 }); buildVillage(); P.pos.set(0, 0, 38); S.rig.yaw = 0; S.hour = 20.3; P.facing = Math.PI; }
   S.rig.pitch = -0.3; S.rig.tdist = 5.5; S.mode = 'explore'; $('title').style.display = 'none';
   if (!cont) STORY.intro();
 }
@@ -7638,7 +7728,7 @@ const TEACH = ['Yêu Tổ quốc, yêu đồng bào', 'Học tập tốt, lao đ
 const SCH = { x0: -17, w: 8.5, front: -17, back: -24, cor: -14.6, fl: 0.25, h: 3.35 };
 const roomX = (i) => SCH.x0 + i * SCH.w;
 const SCHOOL = (() => {
-  const K = PEOPLE.kit, DEF = { arrive: false, lesson: false, score: 0, flag: false, can: false, water: [], trash: [], bin: false, friend: 0, purse: 0, done: false, bike: false, bikeFalls: -1, ga: 0, lon: 0 },
+  const K = PEOPLE.kit, DEF = { arrive: false, lesson: false, score: 0, flag: false, can: false, water: [], trash: [], bin: false, friend: 0, purse: 0, done: false, bike: false, bikeFalls: -1, oaq: 0, lon: 0 },
     ch = () => { const c = pr.ch2 || (pr.ch2 = {}); for (const k in DEF) if (c[k] === undefined) c[k] = Array.isArray(DEF[k]) ? [] : DEF[k]; return c; };   // always the same object, so handlers can keep it
   const POLE = V3(0, 0, -5.5), BEDS2 = [V3(-20.6, 0, -8), V3(-20.6, 0, -4), V3(-20.6, 0, 0)], CAN = V3(-17.6, 0, -10.6), BENCH = V3(-14.6, 0, 7.4), NOTE = V3(17.4, 0.05, 16.2), PURSE = V3(5.6, 0.3, -15.7), TPT = V3(11.8, 0, -12.2), BIN = V3(8.6, 0, -13.2), DRUM = V3(16.2, 0, -15.6), ROPE = V3(-6, 0, 9);
   const TRASH = [V3(-3.5, 0, 3), V3(3.8, 0, 6.5), V3(9.5, 0, 1.5), V3(-9.5, 0, -8.5), V3(5.5, 0, -10), V3(-2.5, 0, 14.5), V3(11.5, 0, 12), V3(-11, 0, 15)];
@@ -7884,7 +7974,7 @@ const SCHOOL = (() => {
     const c = ch();
     switch (it.kind) {
       case 'lesson': lesson(); return true; case 'flag': flagUp(); return true; case 'an': if (c.friend < 3) friend(); else toast('Chỗ An hay ngồi một mình, giờ đã trống rồi.'); return true; case 'purse': purse(); return true; case 'tpt': tpt(); return true;
-      case 'tapxe': startGame('bike'); return true; case 'ga': startGame('ga'); return true; case 'lon': startGame('lon'); return true;
+      case 'tapxe': startGame('bike'); return true; case 'oaq': startGame('oaq'); return true; case 'lon': startGame('lon'); return true;
       case 'can': c.can = true; drop('can'); A.canH.visible = c.water.length < 3; Snd.sfx('click'); toast('Đã cầm bình tưới. Vườn hoa của lớp ở sát tường, ngay bên cạnh.'); save(); return true;
       case 'bed': if (c.water.includes(it.id)) toast('Luống này vừa được tưới, đất còn ẩm.'); else if (!c.can) toast('Đất khô nứt cả rồi. Bình tưới để ở đầu hành lang, cạnh lớp 5A.'); else { c.water.push(it.id); A.pour = { t: 1.6, p: BEDS2[it.id] }; Snd.sfx('splash'); if (c.water.length >= 3) { A.canH.visible = false; deedDone(1, 'Cả ba luống hoa của lớp đều xanh tốt trở lại.'); } else { toast(`Đã tưới ${c.water.length}/3 luống hoa.`); save(); } } return true;
       case 'note': c.friend = 2; drop('note'); Snd.sfx('chime'); toast('Tìm thấy cuốn sổ vẽ của An. Mang trả lại cho bạn ấy nhé.'); save(); return true;
@@ -7894,7 +7984,7 @@ const SCHOOL = (() => {
     } return false;
   }
   function label(it) {
-    const c = ch(); return { lesson: c.lesson ? '[E]  Ngồi học lại bài Năm điều Bác Hồ dạy' : '[E]  Ngồi vào chỗ, bắt đầu tiết học', flag: c.flag ? '[E]  Ngắm lá cờ' : '[E]  Vào hàng chào cờ', an: c.friend === 2 ? '[E]  Trả cuốn sổ cho An' : '[E]  Nói chuyện với bạn mới', purse: '[E]  Nhặt chiếc ví rơi', tpt: c.purse === 1 ? '[E]  Trả chiếc ví' : count() >= 5 && c.lesson && !c.done ? '[E]  Báo cáo năm việc tốt' : '[E]  Chào cô Tổng phụ trách', ga: `[E]  Chơi chọi gà   (thắng ${c.ga}/3)`, lon: `[E]  Chơi ném lon   (kỷ lục ${c.lon}/25)`, tapxe: c.bike ? `[E]  Tập xe lại với ba   (ít nhất ${c.bikeFalls} lần ngã)` : '[E]  Tập đi xe đạp với ba', can: '[E]  Cầm bình tưới', bed: '[E]  Tưới luống hoa', note: '[E]  Nhặt cuốn sổ bìa đỏ', bin: '[E]  Bỏ rác vào thùng', drum: '[E]  Đánh trống trường', backDoor: '[E]  Về lại Mùa Hè Bất Tận' }[it.kind] || '';
+    const c = ch(); return { lesson: c.lesson ? '[E]  Ngồi học lại bài Năm điều Bác Hồ dạy' : '[E]  Ngồi vào chỗ, bắt đầu tiết học', flag: c.flag ? '[E]  Ngắm lá cờ' : '[E]  Vào hàng chào cờ', an: c.friend === 2 ? '[E]  Trả cuốn sổ cho An' : '[E]  Nói chuyện với bạn mới', purse: '[E]  Nhặt chiếc ví rơi', tpt: c.purse === 1 ? '[E]  Trả chiếc ví' : count() >= 5 && c.lesson && !c.done ? '[E]  Báo cáo năm việc tốt' : '[E]  Chào cô Tổng phụ trách', oaq: `[E]  Chơi ô ăn quan   (đã thắng ${c.oaq} ván)`, lon: `[E]  Chơi ném lon   (kỷ lục ${c.lon}/25)`, tapxe: c.bike ? `[E]  Tập xe lại với ba   (ít nhất ${c.bikeFalls} lần ngã)` : '[E]  Tập đi xe đạp với ba', can: '[E]  Cầm bình tưới', bed: '[E]  Tưới luống hoa', note: '[E]  Nhặt cuốn sổ bìa đỏ', bin: '[E]  Bỏ rác vào thùng', drum: '[E]  Đánh trống trường', backDoor: '[E]  Về lại Mùa Hè Bất Tận' }[it.kind] || '';
   }
   function guideFor(p) {
     const c = ch(), H = 'Chương 2 — Sân Trường Ngày Ấy';
@@ -7906,12 +7996,12 @@ const SCHOOL = (() => {
     if (!d[3]) { const l = TRASH.filter((q, i) => !c.trash.includes(i)).sort((a, b) => a.distanceTo(p) - b.distanceTo(p))[0]; t.push(l ? [l.clone().add(V3(0, 0.5, 0)), `Điều 4: Nhặt rác trên sân, đi ngang qua là nhặt được (${c.trash.length}/${TRASH.length}).`] : [BIN.clone().add(V3(0, 0.8, 0)), 'Điều 4: Mang rác bỏ vào thùng màu xanh trước hành lang.']); }
     if (!d[4]) t.push(c.purse ? [TPT.clone().add(V3(0, 1, 0)), 'Điều 5: Mang chiếc ví trả cho cô Tổng phụ trách.'] : [PURSE.clone().add(V3(0, 0.5, 0)), 'Điều 5: Hình như có ai đánh rơi gì đó ở hành lang.']);
     if (!c.bike && (t.length || c.done)) t.push([V3(-14.8, 1, -8.9), 'Ba đang đợi ở đầu sân bên trái để dạy bạn đi xe đạp.']);
-    if (c.done && !c.ga) t.push([YARD.RING.clone().add(V3(0, 1, 1.4)), 'Góc sân bên phải, tụi nhỏ đang mở hội chọi gà.']); if (c.done && !c.lon) t.push([V3(YARD.LINE_X, 1, YARD.TB.z), 'Góc sân bên trái có trò ném lon bằng dép.']);
+    if (c.done && !c.oaq) t.push([YARD.OA.clone().add(V3(0, 1, 1.5)), 'Góc sân bên phải, Thảo đang tìm người chơi ô ăn quan.']); if (c.done && !c.lon) t.push([V3(YARD.LINE_X, 1, YARD.TB.z), 'Góc sân bên trái có trò ném lon bằng dép.']);
     if (t.length) { t.sort((a, b) => a[0].distanceTo(p) - b[0].distanceTo(p)); return [H, t[0][1], t[0][0]]; }
     if (!c.done) return [H, 'Đủ năm việc tốt rồi! Tới báo cáo với cô Tổng phụ trách.', TPT.clone().add(V3(0, 1, 0))];
     return [H, 'Chương 2 đã hoàn thành! Cứ dạo chơi, học lại bài, hoặc qua cổng để về Mùa Hè Bất Tận.', null];
   }
-  function journal() { const c = ch(), d = deeds(), tk = (b) => (b ? '[x]' : '[  ]'); return `NHIỆM VỤ  (J ẩn/hiện)\nChương 2 — Sân Trường Ngày Ấy\n${tk(c.lesson)} Học bài Năm điều Bác Hồ dạy${c.lesson ? ` (${c.score} điểm)` : ''}\nNăm việc tốt\n${tk(d[0])} 1. Chào cờ\n${tk(d[1])} 2. Tưới vườn lớp (${c.water.length}/3)\n${tk(d[2])} 3. Kết bạn với An\n${tk(d[3])} 4. Nhặt rác (${c.trash.length}/${TRASH.length})\n${tk(d[4])} 5. Trả của rơi\n${tk(c.done)} Nhận phiếu bé ngoan\nKỷ niệm\n${tk(c.bike)} Tập đi xe đạp với ba\n${tk(c.ga >= 3)} Chọi gà (thắng ${c.ga}/3)\n${tk(c.lon >= 15)} Ném lon (kỷ lục ${c.lon}/25)`; }
+  function journal() { const c = ch(), d = deeds(), tk = (b) => (b ? '[x]' : '[  ]'); return `NHIỆM VỤ  (J ẩn/hiện)\nChương 2 — Sân Trường Ngày Ấy\n${tk(c.lesson)} Học bài Năm điều Bác Hồ dạy${c.lesson ? ` (${c.score} điểm)` : ''}\nNăm việc tốt\n${tk(d[0])} 1. Chào cờ\n${tk(d[1])} 2. Tưới vườn lớp (${c.water.length}/3)\n${tk(d[2])} 3. Kết bạn với An\n${tk(d[3])} 4. Nhặt rác (${c.trash.length}/${TRASH.length})\n${tk(d[4])} 5. Trả của rơi\n${tk(c.done)} Nhận phiếu bé ngoan\nKỷ niệm\n${tk(c.bike)} Tập đi xe đạp với ba\n${tk(c.oaq > 0)} Ô ăn quan (thắng ${c.oaq} ván)\n${tk(c.lon >= 15)} Ném lon (kỷ lục ${c.lon}/25)`; }
   function update(dt) {
     if (S.world !== 'school') { if (A.canH) { A.canH.visible = false; kidRig.arms[0].hand.remove(A.canH); A = {}; } return; }
     const c = ch(); C5.clap = Math.max(0, C5.clap - dt); C5.write = Math.max(0, C5.write - dt);
