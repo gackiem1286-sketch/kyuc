@@ -96,8 +96,16 @@ G chỉ dẫn · J nhật ký · V đổi phong cách · Q chất lượng đồ
 #joy{position:absolute;left:calc(20px + env(safe-area-inset-left));bottom:calc(22px + env(safe-area-inset-bottom));width:112px;height:112px;border-radius:50%;background:rgba(22,17,12,.22);border:1px solid rgba(255,238,210,.35);pointer-events:auto;touch-action:none}
 #knob{position:absolute;left:33px;top:33px;width:46px;height:46px;border-radius:50%;background:rgba(255,244,222,.55);border:1px solid rgba(255,255,255,.6);box-shadow:0 1px 6px rgba(0,0,0,.25)}
 #tRight{position:absolute;right:calc(16px + env(safe-area-inset-right));bottom:calc(22px + env(safe-area-inset-bottom));display:grid;grid-template-columns:auto auto;gap:10px;justify-items:center;align-items:end}
-#tGame{position:absolute;left:0;right:0;bottom:calc(12px + env(safe-area-inset-bottom));display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding:0 10px}
-#tGame button{min-height:42px;font-size:13px}#tGame button.big{min-height:52px;min-width:104px}
+#tGame{position:absolute;inset:0;pointer-events:none}
+#gUtil{position:absolute;right:calc(10px + env(safe-area-inset-right));top:calc(10px + env(safe-area-inset-top));display:flex;gap:6px}
+#gUtil button{min-height:34px!important;font-size:12px!important;padding:0 11px}
+#gPad{position:absolute;left:calc(16px + env(safe-area-inset-left));bottom:calc(22px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(2,auto);gap:8px}
+#gPad .pq{grid-column:1;grid-row:1}#gPad .pe{grid-column:2;grid-row:1}#gPad .pa{grid-column:1;grid-row:2}#gPad .pd{grid-column:2;grid-row:2}
+#gPad button{min-width:92px!important;min-height:50px!important}
+#gCol{position:absolute;left:calc(16px + env(safe-area-inset-left));bottom:calc(22px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(2,auto);gap:8px}
+#gCol button{min-width:70px!important;min-height:50px!important}
+#gAct{position:absolute;right:calc(18px + env(safe-area-inset-right));bottom:calc(26px + env(safe-area-inset-bottom));min-width:96px!important;min-height:96px!important;font-size:14px!important;border-radius:50%!important;padding:0 8px!important}
+#tGame button{min-height:44px;font-size:13px}
 #tTop{position:absolute;right:calc(10px + env(safe-area-inset-right));top:calc(10px + env(safe-area-inset-top));display:none;flex-direction:column;align-items:flex-end;gap:6px}
 body[data-mode=explore] #tTop{display:flex}
 #tTop button{min-height:34px;min-width:34px;font-size:12px;padding:0 12px}
@@ -107,7 +115,9 @@ body[data-mode=explore] #tRight{display:grid}
 body[data-mode^=game] #tGame{display:flex}
 body[data-mode^=game] #tGame .all,body[data-mode="game marbles"] #tGame .marbles,body[data-mode="game kite"] #tGame .kite,body[data-mode="game lantern"] #tGame .lantern{display:inline-block}
 body.touch #help{display:none!important}
-body.touch #mini{bottom:calc(150px + env(safe-area-inset-bottom))}
+body.touch #mini{bottom:calc(150px + env(safe-area-inset-bottom));left:12px;right:12px}
+body.touch #miniText{font-size:12.5px;line-height:1.45;padding:8px 12px}
+body.touch .bar span{width:70px}
 body.touch #prompt{bottom:calc(178px + env(safe-area-inset-bottom));left:12px;right:12px}
 body.touch #promptText{font-size:14px;padding:7px 14px}
 body.touch #qBtn{font-size:11.5px;padding:5px 10px}
@@ -130,18 +140,24 @@ body.touch #qBtn{font-size:11.5px;padding:5px 10px}
   </div>
   <div id="tTop"><button id="tJournal">Nhiệm vụ</button><button data-k="KeyG">Chỉ dẫn</button><button data-k="KeyV">Phong cách</button></div>
   <div id="tGame">
-    <button class="g marbles kite" data-k="KeyA">◀ Trái</button>
-    <button class="g marbles" data-k="KeyQ">Đi vòng ⟲</button>
-    <button class="g all big" data-k="Space">Giữ / Bấm</button>
-    <button class="g marbles" data-k="KeyE">Đi vòng ⟳</button>
-    <button class="g marbles kite" data-k="KeyD">Phải ▶</button>
-    <button class="g lantern" data-k="Digit1" style="background:#f2382a;color:#fff">Đỏ</button>
-    <button class="g lantern" data-k="Digit2" style="background:#ffcc33">Vàng</button>
-    <button class="g lantern" data-k="Digit3" style="background:#3f9bf2;color:#fff">Xanh</button>
-    <button class="g lantern" data-k="Digit4" style="background:#b259e6;color:#fff">Tím</button>
-    <button class="g all" data-k="KeyR">Chơi lại</button>
-    <button class="g all" data-k="Enter">Xong</button>
-    <button class="g all" data-k="Escape">Thoát</button>
+    <div id="gUtil">
+      <button class="g all" data-k="KeyR">↻ Chơi lại</button>
+      <button class="g all" data-k="Enter">✓ Xong</button>
+      <button class="g all" data-k="Escape">✕ Thoát</button>
+    </div>
+    <div id="gPad">
+      <button class="g marbles pq" data-k="KeyQ">⟲ Đi vòng</button>
+      <button class="g marbles pe" data-k="KeyE">Đi vòng ⟳</button>
+      <button class="g marbles kite pa" data-k="KeyA">‹ Trái</button>
+      <button class="g marbles kite pd" data-k="KeyD">Phải ›</button>
+    </div>
+    <div id="gCol">
+      <button class="g lantern" data-k="Digit1" style="background:rgba(242,56,42,.75)">Đỏ</button>
+      <button class="g lantern" data-k="Digit2" style="background:rgba(255,204,51,.75);color:#3b2a14;text-shadow:none">Vàng</button>
+      <button class="g lantern" data-k="Digit3" style="background:rgba(63,155,242,.75)">Xanh</button>
+      <button class="g lantern" data-k="Digit4" style="background:rgba(178,89,230,.75)">Tím</button>
+    </div>
+    <button id="gAct" class="g all big" data-k="Space">Giữ / Bấm</button>
   </div>
 </div>
 <div id="stamp">'89 6 14</div>
@@ -5094,7 +5110,7 @@ const TOUCH_TX = [
   [/\[E\]\s+(đứng dậy|cuộn dây về|cầm đèn đứng dậy|cất cần)/g, '[Xong] $1'], [/\[E\]\s*/g, ''], [/\[R\]/g, '[Chơi lại]'], [/\[Space\]/g, '[Giữ / Bấm]'],
   [/Nhấn E/g, 'Chạm nút Tương tác'], [/nhấn E/g, 'chạm nút Tương tác'], [/\(E\)/g, '(nút Tương tác)'],
   [/\(G để bật\/tắt\)/g, '(nút Chỉ dẫn để bật/tắt)'], [/nhấn G để bật/g, 'chạm nút Chỉ dẫn để bật'],
-  [/Q\/E đi vòng quanh/g, 'nút Đi vòng để xoay quanh'], [/A\/D ngắm/g, '◀ ▶ ngắm'], [/A\/D giữ thăng bằng/g, '◀ ▶ giữ thăng bằng'],
+  [/Q\/E đi vòng quanh/g, 'Đi vòng để xoay quanh'], [/A\/D ngắm/g, 'Trái / Phải để ngắm'], [/A\/D giữ thăng bằng/g, 'Trái / Phải giữ thăng bằng'],
   [/[Gg]iữ SPACE/g, 'Giữ nút Giữ / Bấm'], [/[Bb]ấm SPACE/g, 'Bấm nút Giữ / Bấm'], [/SPACE/g, 'nút Giữ / Bấm'], [/\s*·\s*Esc thoát/g, ''],
 ];
 const tx = (s) => { if (!MOBILE || typeof s !== 'string') return s; for (const [a, b] of TOUCH_TX) s = s.replace(a, b); return s; };
