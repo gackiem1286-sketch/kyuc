@@ -91,7 +91,7 @@ body[data-style=film] #obj,body[data-style=film] #mem,body[data-style=film] #jou
   <div id="obj" class="ov pn"></div>
   <div id="side"><div id="mem" class="ov"></div><button id="qBtn" class="pn">Đồ hoạ: Cao</button><div id="journal" class="ov pn"></div></div>
   <div id="help" class="ov">WASD di chuyển · Shift (giữ) chạy · R luôn chạy · Space nhảy · E tương tác · Chuột để nhìn · Lăn chuột: gần/xa
-G chỉ dẫn · J nhật ký · V đổi phong cách · Q chất lượng đồ hoạ · M tắt tiếng · H ẩn trợ giúp</div>
+G chỉ dẫn · J nhật ký · V đổi phong cách · Q chất lượng đồ hoạ · M tắt tiếng · T giọng đọc · H ẩn trợ giúp</div>
 </div>
 <div id="prompt" class="ov" style="display:none"><div id="promptText" class="pn"></div></div>
 <div id="toast" class="ov"><div id="toastText" class="pn" style="max-width:min(760px,92vw)"></div></div>
@@ -148,7 +148,7 @@ body.touch #qBtn{font-size:11.5px;padding:5px 10px}
     <button id="tRun" data-k="KeyR">Luôn chạy</button>
     <button data-k="Space" class="big">Nhảy</button>
   </div>
-  <div id="tTop"><button id="tJournal">Nhiệm vụ</button><button data-k="KeyG">Chỉ dẫn</button><button data-k="KeyV">Phong cách</button><button id="tSound">Nhạc: Bật</button></div>
+  <div id="tTop"><button id="tJournal">Nhiệm vụ</button><button data-k="KeyG">Chỉ dẫn</button><button data-k="KeyV">Phong cách</button><span style="display:flex;gap:6px"><button id="tVoice">Giọng: Bật</button><button id="tSound">Nhạc: Bật</button></span></div>
   <div id="tGame">
     <div id="gUtil">
       <button class="g all" data-k="KeyR">↻ Chơi lại</button>
@@ -5432,6 +5432,40 @@ const QUAL = (() => {
     },
   };
 })();
+// ---------- giọng đọc: lời nói của dân làng, thầy cô, bạn bè được đọc bằng giọng tiếng Việt có sẵn trong máy ----------
+const VOICE = (() => {
+  const syn = window.speechSynthesis, OK = !!(syn && window.SpeechSynthesisUtterance);
+  let on = true, vs = [], cur = null, until = 0, warm = false, told = false, tm = 0;
+  try { on = localStorage.getItem('kyuc-giong') !== '0'; } catch (e) {}
+  const load = () => { try { vs = syn.getVoices().filter((v) => /^vi([-_]|$)/i.test(v.lang)); } catch (e) {} };
+  if (OK) { load(); try { syn.addEventListener('voiceschanged', load); } catch (e) { syn.onvoiceschanged = load; } }
+  // [pitch, rate, male]
+  const P0 = { boy: [1.45, 1.05, 0], girl: [1.7, 1.06, 0], woman: [1.08, 0.98, 0], man: [0.72, 0.98, 1], om: [0.55, 0.86, 1], ow: [0.84, 0.86, 0], tell: [1, 0.96, 0] };
+  const kindOf = (k) => (!k ? 'tell' : k === 'om' || k === 'ow' ? k : /^(b\d|ub)/.test(k) ? 'boy' : /^(g\d|ug|an)/.test(k) ? 'girl' : /^(w\d|co)/.test(k) ? 'woman' : 'man');
+  const clean = (s) => s.replace(/[♪“”"▸()]/g, ' ').replace(/(.)\1{2,}/g, (m, c) => (c === '.' ? '...' : c)).replace(/5A/g, 'năm A').replace(/4B/g, 'bốn B').replace(/3A/g, 'ba A').replace(/2C/g, 'hai C').replace(/\s+/g, ' ').trim();
+  const pick = (male) => { if (!vs.length) return null; const m = vs.filter((v) => /nam|male|minh|an\b/i.test(v.name) && !/female|hoai|linh/i.test(v.name)), f = vs.filter((v) => !m.includes(v)); return (male ? m[0] : f[0]) || vs[0]; };
+  function stop() { clearTimeout(tm); if (cur) { cur = null; until = 0; try { syn.cancel(); } catch (e) {} } }
+  // the first call must come from a touch: iPhone then lets later lines play by themselves
+  function unlock() { if (!OK || warm) return; warm = true; load(); try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; u.lang = 'vi-VN'; syn.speak(u); } catch (e) {} }
+  function say(text, key, o) { try { return speak(text, key, o); } catch (e) { cur = null; return false; } }   // a missing or odd voice must never stop the game
+  function speak(text, key, o = {}) {
+    if (!OK || !on || !text) return false; load();
+    let all = []; try { all = syn.getVoices(); } catch (e) {}
+    if (all.length && !vs.length) { if (!told) { told = true; toast(/iP(hone|ad)|Mac/.test(navigator.userAgent) ? 'Máy chưa có giọng đọc tiếng Việt.\nVào Cài đặt > Trợ năng > Nội dung được đọc > Giọng nói để tải giọng Tiếng Việt.' : 'Máy chưa có giọng đọc tiếng Việt. Hãy cài giọng Tiếng Việt trong phần chuyển văn bản thành giọng nói.'); } return false; }
+    const s = clean(text); if (!/[\p{L}\d]/u.test(s)) return false;
+    const busy = !!cur || syn.speaking; stop(); if (busy) try { syn.cancel(); } catch (e) {}
+    const [p, r, male] = P0[kindOf(key)], u = new SpeechSynthesisUtterance(s), v = pick(male), j = ((o.seed || 0) * 7.3) % 1 - 0.5; u.lang = 'vi-VN'; if (v) u.voice = v;
+    u.pitch = clamp(p * (male && v && /nam|male|minh/i.test(v.name) ? 1.35 : 1) + j * 0.22, 0.1, 2); u.rate = r + j * 0.1; u.volume = o.vol == null ? 1 : clamp(o.vol, 0, 1);
+    const me = cur = { u, who: o.who || null, t0: performance.now() }; until = me.t0 + 1800 + s.length * 115;       // some phones never report the end
+    u.onend = u.onerror = () => { if (cur === me) { cur = null; until = 0; } };
+    tm = setTimeout(() => { if (cur === me) try { syn.resume(); syn.speak(u); } catch (e) { cur = null; } }, busy ? 90 : 0); return true;
+  }
+  return {
+    say, stop, unlock, get on() { return on; }, get who() { return cur && cur.who; }, get speaking() { if (cur && performance.now() > until) cur = null; return !!cur; },
+    toggle() { on = !on; try { localStorage.setItem('kyuc-giong', on ? '1' : '0'); } catch (e) {} if (!on) stop(); return on; },
+    update(dt) { const s = this.speaking; if (Snd.mus && Snd.ctx) { const k = s ? 0.32 : 1; if (this.k !== k) { this.k = k; Snd.mus.gain.setTargetAtTime(k, Snd.ctx.currentTime, 0.25); } } },
+  };
+})();
 // ---------- dân làng và trẻ con: mỗi trò chơi, mỗi ký ức đều có người đang chơi, người lớn đi làm ----------
 const PEOPLE = (() => {
   const NM = realify(new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.82, side: T.DoubleSide }), { local: true, ao: 0, big: 0, bump: 0.8 });
@@ -5556,7 +5590,7 @@ const PEOPLE = (() => {
   let SC = [], spots = [];
   const face = (n, x, z) => { n.yaw = Math.atan2(x - n.x, z - n.z); };
   function scene_(name, x, z, o = {}) { const s = Object.assign({ name, c: V3(x, 0, z), g: new T.Group(), N: [], on: false, far: 60, lines: [], cheer: 0, hello: 0, near: false }, o); SC.push(s); return s; }
-  function npc(s, key, x, z, tx, tz, up, o = {}) { const R = human(key), n = Object.assign({ R, x, z, y: null, yaw: 0, ph: Math.random() * 6, sd: Math.random() * 9, up, look: 0, free: true, wave: s.N.length % 2 === 0, kid: !!LOOK[key].shorts || key[0] === 'g', s }, o); n.fx = tx; n.fz = tz; if (tx != null) face(n, tx, tz); s.g.add(R.root); s.N.push(n); if (!o.move && !o.nopush) spots.push(n); return n; }
+  function npc(s, key, x, z, tx, tz, up, o = {}) { const R = human(key), n = Object.assign({ R, key, x, z, y: null, yaw: 0, ph: Math.random() * 6, sd: Math.random() * 9, up, look: 0, free: true, wave: s.N.length % 2 === 0, kid: !!LOOK[key].shorts || key[0] === 'g', s }, o); n.fx = tx; n.fz = tz; if (tx != null) face(n, tx, tz); s.g.add(R.root); s.N.push(n); if (!o.move && !o.nopush) spots.push(n); return n; }
   // turn towards a heading, bending round the player when he is in the way, and move
   const steer = (n, dt, want, v, rate) => {
     const px = P.pos.x - n.x, pz = P.pos.z - n.z, pd = Math.hypot(px, pz), fx = Math.sin(want), fz = Math.cos(want), ah = px * fx + pz * fz, sd = px * fz - pz * fx;   // sd > 0: player on the left hand (+x when facing +z)
@@ -5603,7 +5637,7 @@ const PEOPLE = (() => {
       const pts = [[-26, KITE_A.z - 1.4], [-5, KITE_A.z - 1.4]];
       npc(s, 'b1', -20, KITE_A.z - 1.4, null, null, (n, dt, t) => { pathWalk(n, dt, pts, 2.9); walk(n, dt, Math.max(n.v || 0, 0.3)); arm(n.R, 1, -2.7, 0.15, -0.1); const bx = Math.sin(n.yaw), bz = Math.cos(n.yaw); k2.base.set(n.x - bx * 4.2, 3.6 + Math.sin(t * 1.3) * 0.5, n.z - bz * 4.2); k2.k.position.lerp(k2.base, Math.min(1, dt * 3)); if (k2.k.position.y < 1) k2.k.position.copy(k2.base); k2.k.rotation.set(-0.4, n.yaw + Math.PI, Math.sin(t * 4) * 0.25); k2.k.scale.setScalar(0.62); setString(k2.l, handAt(n.R, 1), k2.k.position, 0.25); }, { move: true, free: false }); }
     // ---- làm đèn ông sao
-    { const L = LANTERN_T, s = scene_('den', L.x, L.z, { lines: ['Đưa tớ tờ giấy kính đỏ!', 'Nan tre này chuốt nhẵn chưa?', 'Tối nay rước đèn khắp xóm nhé!', 'Lại đây làm đèn chung đi!'] });
+    { const L = LANTERN_T, s = scene_('den', L.x, L.z, { lines: ['g2|Đưa tớ tờ giấy kính đỏ!', 'b3|Nan tre này chuốt nhẵn chưa?', 'g4|Tối nay rước đèn khắp xóm nhé!', 'Lại đây làm đèn chung đi!'] });
       const work = (n, dt, t) => { stand(n.R, 0.32); const w = Math.sin(t * 2.6 + n.sd); arm(n.R, 0, -1.0 + w * 0.06, -0.15, -0.65); arm(n.R, 1, -1.0 - w * 0.12, -0.18 - w * 0.08, -0.6); n.R.neck.rotation.x = 0.25; };
       npc(s, 'g2', L.x - 0.35, L.z - 0.72, L.x - 0.35, L.z, work, { free: false }); npc(s, 'b3', L.x + 0.4, L.z - 0.74, L.x + 0.3, L.z, work, { free: false });
       const n = npc(s, 'g4', L.x + 1.35, L.z + 0.1, L.x - 2, L.z + 2.2, (m, dt, t) => { if (!pace(m, dt, [[L.x + 1.35, L.z + 0.1], [L.x + 1.5, L.z + 1.6], [L.x - 1.3, L.z + 1.5], [L.x + 1.5, L.z + 1.6]], 1.5, 1.4)) stand(m.R, 0, 0.02); arm(m.R, 1, -1.05 + Math.sin(t * 1.8) * 0.12, 0.1, -0.45); arm(m.R, 0, -0.1, 0.1, -0.2); swingStar(m.st, m.R, 1, t); }, { free: false }); n.st = starLantern(n.R, 1, LC[1]); s.lamp = LIGHTS.add(V3(L.x + 1, 1.2, L.z - 0.3), 0xffb866, 7); s.lampK = 1.1; }
@@ -5615,7 +5649,7 @@ const PEOPLE = (() => {
         if (nt) { arm(n.R, 1, -1.25 + Math.sin(t * 2 + i) * 0.08, 0.12, -0.6); swingStar(n.st, n.R, 1, t + i); } else if (i) { arm(n.R, 0, -1.25, -0.02, -0.15); arm(n.R, 1, -1.25, -0.02, -0.15); } else { arm(n.R, 0, -0.4 + Math.sin(t * 5) * 0.5, 0.6, -0.3); arm(n.R, 1, -0.4 - Math.sin(t * 5) * 0.5, 0.6, -0.3); } }, { move: true, free: false }); n.st = starLantern(n.R, 1, LC[i % 5]); n.nopush = false; });
       s.lamp = LIGHTS.add(V3(s.c.x, 1.3, s.c.z), 0xff9a50, 9); s.lampK = 1.3; }
     // ---- câu cá ở cầu gỗ, thả thuyền giấy trên ao
-    { const s = scene_('cau', 31, POND.z, { lines: ['Suỵt... cá đang rỉa mồi!', 'Hôm qua tớ câu được con rô to bằng bàn tay.', 'Ngồi đây câu chung nè.'] });
+    { const s = scene_('cau', 31, POND.z, { lines: ['b3|Suỵt... cá đang rỉa mồi!', 'b3|Hôm qua tớ câu được con rô to bằng bàn tay.', 'g4|Ngồi đây câu chung nè.'] });
       const sit = (R) => bench(R, 0.02, 0.14, 1.3);
       const f = npc(s, 'b3', 31.3, POND.z + 0.72, 31.3, 40, (n, dt, t) => { n.y = 0.36; sit(n.R); for (const l of n.R.legs) l.kn.rotation.x = 1.25 + Math.sin(t * 1.4 + l.s * 1.6) * 0.22; const p = Math.pow(Math.max(0, Math.sin(t * 0.8)), 12) * 0.65; arm(n.R, 1, -0.9 - p, -0.15, -0.7); arm(n.R, 0, -0.75 - p, -0.2, -0.95); s.fl.position.set(31.3, 0.07 + Math.sin(t * 2) * 0.012 - p * 0.05, POND.z + 3.1); n.rod.rotation.x = 2.55; setString(s.ln, n.tip.getWorldPosition(hv), s.fl.position, 0.12); }, { nopush: true, free: false });
       f.rod = grp(f.R.arms[1].hand, 0, -0.05, 0); prop(f.rod, 'rod', (b) => b.use(MT.WOODV).cyl(V3(0, -0.25, 0), V3(0, 1.9, 0), 0.004, 0.012, BAM, RTD, 6)); f.tip = grp(f.rod, 0, 1.9, 0); s.ln = string(8); s.fl = new T.Mesh(SPHN, new T.MeshStandardMaterial({ color: C('#e8402c'), roughness: 0.4 })); s.fl.scale.set(0.03, 0.05, 0.03); s.g.add(s.ln, s.fl);
@@ -5627,7 +5661,7 @@ const PEOPLE = (() => {
       const bt = [0, 1, 2, 3].map(() => { const m = prop(s2.g, 'paper', bg, 0, 0, 0, false); return m; });
       s2.tick = (dt, t) => bt.forEach((m, i) => { const u = (t * 0.02 + i * 0.25) % 1, a = 0.35 + i * 0.12; m.position.set(32.4 + u * 4.5, 0.055 + Math.sin(t * 1.8 + i) * 0.008, 13.9 + i * 0.75 + u * a * 3 + Math.sin(t * 0.3 + i) * 0.25); m.rotation.set(Math.sin(t * 1.4 + i) * 0.08, -0.3 + Math.sin(t * 0.35 + i * 2) * 0.5, Math.sin(t * 1.7 + i) * 0.06); m.scale.setScalar(Math.min(1, u * 12, (1 - u) * 12)); }); }
     // ---- cuộn băng: nghe nhạc bên hiên nhà có gác xép
-    { const s = scene_('bang', 52.4, -21.4, { lines: ['Suỵt! Đang thu bài này vào băng.', 'Tua lại nghe lần nữa đi chị!', 'Bài này mùa hè năm ngoái cũng phát hoài.'] });
+    { const s = scene_('bang', 52.4, -21.4, { lines: ['g2|Suỵt! Đang thu bài này vào băng.', 'b1|Tua lại nghe lần nữa đi chị!', 'b1|Bài này mùa hè năm ngoái cũng phát hoài.'] });
       prop(s.g, 'stool', stoolG, 53.35, 0.04, -21.5); prop(s.g, 'radio', (b) => { b.use(MT.GEN).box(0, 0.15, 0, 0.5, 0.26, 0.15, C('#2b2b30'), C('#4a4a50')); for (const q of [-1, 1]) b.cyl(V3(q * 0.155, 0.14, 0.07), V3(q * 0.155, 0.14, 0.083), 0.085, 0.085, C('#8b8d92'), C('#8b8d92'), 16); b.box(0, 0.12, 0.078, 0.13, 0.09, 0.01, C('#c9c4b4')); b.box(0, 0.235, 0.078, 0.34, 0.03, 0.008, C('#d8a94a')); b.cyl(V3(0.2, 0.28, 0), V3(0.34, 0.62, -0.05), 0.003, 0.004, C('#c9ccd0'), C('#c9ccd0'), 5); b.use(MT.WOODX).box(0, 0.0, 0, 0.6, 0.04, 0.3, WD); }, 52.75, 0.07, -20.55).rotation.y = 0.9;
       npc(s, 'g2', 53.35, -21.5, 52.4, -20.6, (n, dt, t) => { n.y = 0.04; bench(n.R, 0.2, 0.3, 1.5); rock(n.R, 1.3); n.R.spine.rotation.z += Math.sin(t * 3.2) * 0.07; n.R.legs[1].an.rotation.x = -0.25 - 0.25 * Math.sin(t * 6.4); arm(n.R, 0, -0.7 + Math.sin(t * 3.2) * 0.12, -0.2, -1.0); arm(n.R, 1, -1.0, -0.05 + Math.sin(t * 1.3) * 0.05, -0.5); n.R.neck.rotation.z = Math.sin(t * 3.2) * 0.1; });
       npc(s, 'b1', 51.4, -20.3, 52.7, -20.5, (n, dt, t) => { const w = Math.sin(t * 3.2), k = n.R; legsTo(k, k.L.hip - 0.07 * k.k - Math.abs(w) * 0.03, 0, [0.02, Math.max(0, w) * 0.08], [-0.02, Math.max(0, -w) * 0.08]); k.hips.rotation.y = w * 0.25; k.spine.rotation.z = w * 0.08; arm(k, 0, -1.1 + w * 0.5, 0.3, -0.9); arm(k, 1, -1.1 - w * 0.5, 0.3, -0.9); }); }
@@ -5655,7 +5689,7 @@ const PEOPLE = (() => {
       const sh = prop(c.g, 'cau', (b) => { b.use(MT.RUST).cyl(V3(0, 0, 0), V3(0, 0.012, 0), 0.02, 0.02, C('#c9a23f'), C('#c9a23f'), 10); b.use(MT.CLOTH); for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; b.cyl(V3(0, 0.01, 0), V3(Math.cos(a) * 0.035, 0.11, Math.sin(a) * 0.035), 0.012, 0.003, C('#f0ece0'), C(i % 2 ? '#e0473a' : '#f0ece0'), 5); } }); sh.scale.setScalar(1.3);
       c.tick = (dt, t) => { const k = t / 1.15, u = k % 1, a = Math.floor(k) % 2 ? 1 : 0, v = u, x0 = a ? -49.85 : -52.15, x1 = a ? -52.15 : -49.85; sh.position.set(lerp(x0, x1, v), 0.38 + 4 * 1.35 * v * (1 - v), -14.8); sh.rotation.z = Math.sin(t * 9) * 0.3; }; }
     // ---- trẻ lăn vòng trên đường đê
-    { const s = scene_('vong', -4, 0, { move: true, lines: ['Tránh đường, vòng tới đây!', 'Chờ tớ với!'], far: 75 }), hoop = prop(s.g, 'hoop', (b) => { b.use(MT.RUST); for (let i = 0; i < 28; i++) { const f = (j) => V3(0, 0.34 + Math.sin(j / 28 * TAU) * 0.34, Math.cos(j / 28 * TAU) * 0.34); b.cyl(f(i), f(i + 1), 0.012, 0.012, C('#7a5b41'), C('#8d6a4a'), 6); } }), pts = roadPts(-34, 26, 0.1);
+    { const s = scene_('vong', -4, 0, { move: true, lines: ['b0|Tránh đường, vòng tới đây!', 'g0|Chờ tớ với!'], far: 75 }), hoop = prop(s.g, 'hoop', (b) => { b.use(MT.RUST); for (let i = 0; i < 28; i++) { const f = (j) => V3(0, 0.34 + Math.sin(j / 28 * TAU) * 0.34, Math.cos(j / 28 * TAU) * 0.34); b.cyl(f(i), f(i + 1), 0.012, 0.012, C('#7a5b41'), C('#8d6a4a'), 6); } }), pts = roadPts(-34, 26, 0.1);
       const a = npc(s, 'b0', -4, 0, null, null, (n, dt, t) => { pathWalk(n, dt, pts, 2.6); walk(n, dt, Math.max(0.2, n.v || 0)); arm(n.R, 1, -0.75 + Math.sin(t * 7) * 0.12, 0.08, -0.35); const x = n.x + Math.sin(n.yaw) * 0.85, z = n.z + Math.cos(n.yaw) * 0.85; hoop.position.set(x, S.ground(x, z), z); hoop.rotation.set(0, n.yaw, Math.sin(t * 3) * 0.06); s.c.set(n.x, 0, n.z); }, { move: true, i: 5, free: false }); prop(a.R.arms[1].hand, 'hstick', (b) => b.use(MT.WOODV).cyl(V3(0, 0.05, 0), V3(0, -0.45, 0.03), 0.008, 0.01, WD, WD, 6));
       npc(s, 'g0', -6, 0.5, null, null, (n, dt, t) => { const dx = a.x - n.x, dz = a.z - n.z, d = Math.hypot(dx, dz), v = d > 1.7 ? 2.7 : d > 1.1 ? 1.4 : 0; let w = Math.atan2(dx, dz) - n.yaw; w = Math.atan2(Math.sin(w), Math.cos(w)); n.yaw += w * Math.min(1, dt * 5); n.x += Math.sin(n.yaw) * v * dt; n.z += Math.cos(n.yaw) * v * dt; if (v) walk(n, dt, v); else { stand(n.R); clap(n.R, t); } }, { move: true }); }
 
@@ -5665,7 +5699,7 @@ const PEOPLE = (() => {
     const sdl = (b) => { b.use(MT.GEN); for (let i = 0; i < 12; i++) b.cyl(V3((i % 4 - 1.5) * 0.008, 0, (i % 3 - 1) * 0.01), V3((i % 4 - 1.5) * 0.05, -0.26 - (i % 5) * 0.02, (i % 3 - 1) * 0.05), 0.001, 0.005, C('#8fc24a'), C('#4c7d28'), 4); };
     const plant = (n, dt, t) => { const R = n.R, u = (t * 0.62 + n.sd) % 1, d = Math.sin(Math.PI * smooth(0.25, 0.75, u)); legsTo(R, R.L.hip * 0.93, -0.12 * R.k, [0.12, 0], [-0.06, 0], 0); R.hips.rotation.x = 0.35; for (const l of R.legs) l.th.rotation.x -= 0.35; const up = smooth(0.92, 0.99, Math.sin(t * 0.33 + n.sd * 2)); R.spine.rotation.set(0.72 + d * 0.16 - up * 0.75, Math.sin(t * 0.8 + n.sd) * 0.2, 0); R.chest.rotation.set(0.38, 0, 0); R.neck.rotation.x = -0.35; arm(R, 1, -1.35 - d * 0.1, -0.05 + d * 0.1, -0.5 + d * 0.45); arm(R, 0, -1.2, -0.2, -1.0); { const q = (t * 0.31 + n.sd) % 1, sd = q < 0.16 ? 0 : q > 0.5 && q < 0.66 ? 1 : -1; if (sd >= 0) { const e = Math.sin((q - sd * 0.5) / 0.16 * Math.PI); R.legs[sd].th.rotation.x -= 0.45 * e; R.legs[sd].kn.rotation.x += 0.8 * e; } } n.x0 = n.x0 == null ? n.x : n.x0; n.x = n.x0 + Math.sin(t * 0.11 + n.sd) * 0.35; n.z = n.z0 + Math.sin(t * 0.09 + n.sd) * 1.1; };
     const p3 = plot(3, 6, 14), p2 = plot(2, 8, 16, p3);
-    if (p3) { const s = scene_('cay', p3.x, p3.z, { day: true, lines: ['Cấy cho kịp nước, mai chuyển mưa rồi.', 'Hò ơi... gió đưa bông lúa...', 'Nhỏ ơi, coi chừng trượt bờ ruộng nghen!'] }); ['w0', 'w1', 'm0', 'w0'].slice(0, LITE ? 3 : 4).forEach((k, i) => { const n = npc(s, k, p3.x - 1.8 + i * 1.25, p3.z + (i % 2) * 0.5, p3.x - 1.8 + i * 1.25, p3.z - 9, plant); n.z0 = n.z; n.nohead = true; n.free = false; prop(n.R.arms[0].hand, 'ma', sdl, 0, -0.04, 0); }); }
+    if (p3) { const s = scene_('cay', p3.x, p3.z, { day: true, lines: ['w0|Cấy cho kịp nước, mai chuyển mưa rồi.', 'w1|Hò ơi... gió đưa bông lúa...', 'm0|Nhỏ ơi, coi chừng trượt bờ ruộng nghen!'] }); ['w0', 'w1', 'm0', 'w0'].slice(0, LITE ? 3 : 4).forEach((k, i) => { const n = npc(s, k, p3.x - 1.8 + i * 1.25, p3.z + (i % 2) * 0.5, p3.x - 1.8 + i * 1.25, p3.z - 9, plant); n.z0 = n.z; n.nohead = true; n.free = false; prop(n.R.arms[0].hand, 'ma', sdl, 0, -0.04, 0); }); }
     if (p2) { const s = scene_('gat', p2.x, p2.z, { day: true, lines: ['Lúa năm nay trĩu bông quá!', 'Gặt xong thửa này rồi nghỉ uống nước chè.'] }); ['m2', 'w1', 'm1'].slice(0, LITE ? 2 : 3).forEach((k, i) => { const n = npc(s, k, p2.x - 1.6 + i * 1.7, p2.z, p2.x - 1.6 + i * 1.7, p2.z + 9, plant); n.z0 = n.z; n.nohead = true; n.free = false; prop(n.R.arms[1].hand, 'liem', (b) => { b.use(MT.WOODV).cyl(V3(0, 0.03, 0), V3(0, -0.12, 0), 0.012, 0.012, WD, WD, 6); b.use(MT.RUST); let p = V3(0, -0.12, 0); for (let q = 1; q < 8; q++) { const a = q / 7 * 2.4, m = V3(0, -0.12 - Math.sin(a) * 0.13, 0.13 - Math.cos(a) * 0.13); b.cyl(p, m, 0.006, 0.009, C('#b9bcc0'), C('#8f9499'), 4); p = m; } }); }); }
     // gánh hàng, đạp xe trên đường làng
     { const s = scene_('ganh', 14, 1, { move: true, day: true, far: 85, lines: ['Ai chè đậu xanh, bánh đúc hônggg...', 'Nhỏ ăn chè không con?'] }), pts = roadPts(-60, 84, 1.05), n = npc(s, 'w2', 14, 1, null, null, (n, dt, t) => { pathWalk(n, dt, pts, 1.15); walk(n, dt, Math.max(0.05, n.v || 0)); arm(n.R, 1, -1.6, -0.15, -1.5); arm(n.R, 0, Math.sin(n.ph) * 0.4, 0.12, -0.25); const w = Math.sin(n.ph * 2) * 0.03; n.g2.position.y = 1.31 * n.R.k / 0.91 + w; n.ba.forEach((b) => { b.rotation.x = Math.sin(n.ph + 1) * 0.06; b.position.y = -w * 1.5; }); s.c.set(n.x, 0, n.z); }, { move: true, i: 14 });
@@ -5677,7 +5711,7 @@ const PEOPLE = (() => {
       s.g.children[s.g.children.length - 1].geometry.userData.keep = true;
       const pl = (n, dt, t) => { n.y = 0.06; cross(n.R, 0.28); const u = (t * 0.2 + n.q) % 1, g = Math.sin(Math.PI * clamp(u / 0.35, 0, 1)), m = Math.sin(Math.PI * clamp((u - 0.55) / 0.35, 0, 1)); arm(n.R, 1, -0.55 - 0.6 * g, -0.1, -1.1 + 0.75 * g); arm(n.R, 0, -0.5 - 0.35 * m, 0.15, -0.9 - 0.9 * m); n.R.neck.rotation.x = 0.28; }; npc(s, 'om', 23.8, -7.9, 25, -7.9, pl, { q: 0 }); npc(s, 'm1', 25.4, -7.9, 24, -7.9, pl, { q: 0.5 }); }
     // bà kể chuyện, phe phẩy quạt
-    { const s = scene_('ba', 60.2, -11.6, { lines: ['Ngày xửa ngày xưa, có cô Tấm hiền lành...', 'Ngồi xuống đây bà kể cho nghe.', 'Rồi sao nữa bà ơi?'] }); prop(s.g, 'stool', stoolG, 60.2, 0.04, -12.3); const n = npc(s, 'ow', 60.2, -12.3, 60.3, -10, (n, dt, t) => { n.y = 0.04; bench(n.R, 0.2, 0.18, 1.62); for (const l of n.R.legs) { l.th.rotation.x = -1.75; } arm(n.R, 1, -0.8, -0.05 + Math.sin(t * 4) * 0.16, -1.25); arm(n.R, 0, -0.7, 0, -0.9); }); prop(n.R.arms[1].hand, 'quat', (b) => { b.use(MT.STRAW).cyl(V3(0, 0.02, 0), V3(0, -0.12, 0), 0.008, 0.01, WD, WD, 6); b.blob(0, -0.24, 0, 0.13, 0.14, 0.008, C('#d6c08a'), C('#b2965a'), 1, 0.05); });
+    { const s = scene_('ba', 60.2, -11.6, { lines: ['ow|Ngày xửa ngày xưa, có cô Tấm hiền lành...', 'ow|Ngồi xuống đây bà kể cho nghe.', 'g4|Rồi sao nữa bà ơi?'] }); prop(s.g, 'stool', stoolG, 60.2, 0.04, -12.3); const n = npc(s, 'ow', 60.2, -12.3, 60.3, -10, (n, dt, t) => { n.y = 0.04; bench(n.R, 0.2, 0.18, 1.62); for (const l of n.R.legs) { l.th.rotation.x = -1.75; } arm(n.R, 1, -0.8, -0.05 + Math.sin(t * 4) * 0.16, -1.25); arm(n.R, 0, -0.7, 0, -0.9); }); prop(n.R.arms[1].hand, 'quat', (b) => { b.use(MT.STRAW).cyl(V3(0, 0.02, 0), V3(0, -0.12, 0), 0.008, 0.01, WD, WD, 6); b.blob(0, -0.24, 0, 0.13, 0.14, 0.008, C('#d6c08a'), C('#b2965a'), 1, 0.05); });
       for (const [k, x, z] of [['g4', 59.6, -10.9], ['b4', 60.8, -10.8]]) npc(s, k, x, z, 60.2, -12.3, (m, dt, t) => { cross(m.R, 0.12); const u = (t * 0.17 + m.sd) % 1; if (u < 0.22) clap(m.R, t); else if (u > 0.6 && u < 0.8) { arm(m.R, 0, -0.6, 0.05, -1.1); arm(m.R, 1, -2.5 + Math.sin(t * 6) * 0.2, 0.15, -0.3); } else { arm(m.R, 0, -0.6, 0.05, -1.1); arm(m.R, 1, -0.6, 0.05, -1.1); } m.R.neck.rotation.x = -0.15; }, { free: false }); s.lamp = LIGHTS.add(V3(60.2, 1.3, -11), 0xffb060, 6); s.lampK = 0.8; }
     // quét sân, cho gà ăn, giã gạo
     { const s = scene_('quet', 40.5, -33.2, { day: true, lines: ['Quét cái sân cho sạch rồi phơi lúa.', 'Mấy con heo này, đi chỗ khác chơi!'] }), n = npc(s, 'w2', 40.5, -33.2, 41, -30, (n, dt, t) => { const w = Math.sin(t * 2.6); stand(n.R, 0.35, 0.04); n.R.spine.rotation.y = w * 0.25; arm(n.R, 0, -0.75, -0.25, -0.6); arm(n.R, 1, -0.6 + w * 0.05, -0.05, -0.35); n.yaw = 0.2 + Math.sin(t * 0.15) * 0.8; n.x = 40.5 + Math.sin(t * 0.07) * 1.6; }, { move: true, free: false }); const b = prop(n.R.arms[1].hand, 'choi', (b) => { b.use(MT.WOODV).cyl(V3(0, 0.55, 0), V3(0, -0.35, 0), 0.012, 0.012, BAM, BAM, 6); b.use(MT.STRAW); for (let i = 0; i < 16; i++) b.cyl(V3(0, -0.3, 0), V3((i / 15 - 0.5) * 0.36, -0.72, ((i * 7) % 5 - 2) * 0.02), 0.004, 0.01, C('#b8975a'), C('#8c6e3e'), 4); }); b.rotation.x = 0.55; }
@@ -5685,17 +5719,17 @@ const PEOPLE = (() => {
     { const s = scene_('gia', 56.2, -21.5, { day: true, lines: ['Giã xong mẻ này nấu nồi cơm mới.', 'Thình... thịch... mỏi tay quá!'] }); prop(s.g, 'coi', (b) => { b.use(MT.STONE).cyl(V3(0, 0, 0), V3(0, 0.42, 0), 0.27, 0.2, C('#8f8a80'), C('#a8a294'), 16); b.use(MT.STRAW).cyl(V3(0, 0.4, 0), V3(0, 0.425, 0), 0.2, 0.2, C('#e9dcb0'), C('#e9dcb0'), 14); }, 56.2, 0.04, -21.5);
       const pes = (n, dt, t) => { const u = (t * 0.7 + n.q) % 1, h = u < 0.7 ? smooth(0, 0.7, u) : 1 - smooth(0.7, 0.86, u); stand(n.R, 0.4 - h * 0.3, 0.05 * (1 - h)); arm(n.R, 0, -1.0 - h * 1.05, -0.25, -0.5); arm(n.R, 1, -1.0 - h * 1.05, -0.25, -0.5); n.p.position.set(56.2 + Math.sin(n.yaw) * -0.05, 0.4 + h * 0.5, -21.5 + n.o); }; for (const [k, x, q, o] of [['w0', 55.45, 0, 0.05], ['w2', 56.95, 0.5, -0.05]].slice(0, LITE ? 1 : 2)) { const n = npc(s, k, x, -21.5, 56.2, -21.5, pes, { q, o, free: false }); n.p = prop(s.g, 'chay', (b) => { b.use(MT.WOODV).cyl(V3(0, 0, 0), V3(0, 1.15, 0), 0.028, 0.045, WD, BAM, 8); }); } }
     // dỡ khoai: một người cuốc luống, một đứa nhỏ nhặt củ
-    { const q = BEDS[0], z0 = q[1] + BED_W * 2.5, s = scene_('khoai', 50, z0, { day: true, lines: ['Củ này bự ghê, tối lùi tro bếp ăn!', 'Coi chừng giẫm lên dây khoai nghen con.', 'Bẻ ít đọt khoai về luộc chấm mắm.'] }), tub = (b) => { b.use(MT.GEN); const r = rng(12); for (let i = 0; i < 13; i++) { const a = r() * TAU, d = 0.32 * Math.sqrt(r()); b.frame = M(Math.cos(a) * d, 0.05 + r() * 0.05, Math.sin(a) * d, 1, 1, 1, r() * 6); b.blob(0, 0, 0, 0.1, 0.042, 0.045, C('#a8485c'), C('#6e2c3c'), i, 0.22); b.frame = null; } };
+    { const q = BEDS[0], z0 = q[1] + BED_W * 2.5, s = scene_('khoai', 50, z0, { day: true, lines: ['b1|Củ này bự ghê, tối lùi tro bếp ăn!', 'w1|Coi chừng giẫm lên dây khoai nghen con.', 'w1|Bẻ ít đọt khoai về luộc chấm mắm.'] }), tub = (b) => { b.use(MT.GEN); const r = rng(12); for (let i = 0; i < 13; i++) { const a = r() * TAU, d = 0.32 * Math.sqrt(r()); b.frame = M(Math.cos(a) * d, 0.05 + r() * 0.05, Math.sin(a) * d, 1, 1, 1, r() * 6); b.blob(0, 0, 0, 0.1, 0.042, 0.045, C('#a8485c'), C('#6e2c3c'), i, 0.22); b.frame = null; } };
       const n = npc(s, 'w1', 49, z0 - 0.62, 49.05, z0 + 3, (n, dt, t) => { const u = (t * 0.55) % 1, h = u < 0.6 ? smooth(0, 0.6, u) : 1 - smooth(0.6, 0.74, u); stand(n.R, 0.62 - h * 0.45, 0.07 * (1 - h)); arm(n.R, 0, -0.95 - h * 1.25, -0.22, -0.35 - h * 0.5); arm(n.R, 1, -0.8 - h * 1.3, -0.12, -0.45 - h * 0.6); n.cu.rotation.x = 0.55 + h * 0.5; }, { free: false }); n.cu = grp(n.R.arms[1].hand, 0, -0.05, 0); prop(n.cu, 'cuoc', (b) => { b.use(MT.WOODV).cyl(V3(0, 0.45, 0), V3(0, -0.85, 0), 0.015, 0.017, WD, BAM, 7); b.use(MT.RUST).box(0, -0.85, 0.09, 0.15, 0.018, 0.2, C('#8f9296'), C('#6b6a68')); });
       npc(s, 'b1', 51.1, z0 - 0.6, 50.5, z0 + 0.3, (n, dt, t) => { squat(n.R, 0.62); const w = Math.sin(t * 1.6); arm(n.R, 0, -1.0 + w * 0.15, -0.1, -0.5); arm(n.R, 1, -1.05 - w * 0.2, -0.05 + w * 0.2, -0.4); });
       npc(s, 'g0', 52.4, z0 + 0.62, 51.4, z0, (n, dt, t) => { if (!pace(n, dt, [[52.2, z0 + 0.62], [56.4, z0 + 0.7]], 1.0, 1.6)) stand(n.R, 0.1); arm(n.R, 0, -0.75, -0.18, -0.9); arm(n.R, 1, -0.75, -0.18, -0.9); }); prop(s.N[2].R.chest, 'kbk', basketG(['#a8485c']), 0, -0.12, 0.24).scale.setScalar(0.5);
       prop(s.g, 'khoaid', tub, 50.4, bedH(50.4, z0), z0); prop(s.g, 'kbk', basketG(['#a8485c']), 51.3, bedH(51.3, z0) + 0.01, z0 + 0.1); }
     // chợ quê ven đường
-    { const s = scene_('cho', 7.2, -2.4, { day: true, lines: ['Xoài cát mới hái đây, ngọt lắm!', 'Bớt cho cháu hai hào đi bà.', 'Mua mớ rau muống không con?'] }); [['#e2a13a'], ['#5f9a3a', '#7ab648'], ['#c23b2e'], ['#a3a69a']].forEach((f, i) => prop(s.g, 'cb' + i, basketG(f), 6.0 + i * 0.78, 0.02, -2.15 - (i % 2) * 0.12));
+    { const s = scene_('cho', 7.2, -2.4, { day: true, lines: ['w0|Xoài cát mới hái đây, ngọt lắm!', 'w2|Bớt cho cháu hai hào đi bà.', 'ow|Mua mớ rau muống không con?'] }); [['#e2a13a'], ['#5f9a3a', '#7ab648'], ['#c23b2e'], ['#a3a69a']].forEach((f, i) => prop(s.g, 'cb' + i, basketG(f), 6.0 + i * 0.78, 0.02, -2.15 - (i % 2) * 0.12));
       npc(s, 'w0', 6.4, -2.95, 6.5, 0, (n, dt, t) => { squat(n.R, 0.25); const w = Math.sin(t * 0.8) > 0.3; arm(n.R, 1, w ? -1.25 : -0.7, 0, w ? -0.35 : -1.1); arm(n.R, 0, -0.75, -0.1, -1.1); }); npc(s, 'ow', 8.0, -2.95, 7.6, 0, (n, dt, t) => { squat(n.R, 0.2); arm(n.R, 0, -0.75, -0.1, -1.1); arm(n.R, 1, -0.9 + Math.sin(t * 2.2) * 0.4, -0.05, -0.8 - Math.sin(t * 2.2) * 0.3); });
       npc(s, 'w2', 7.5, -1.45, 7.2, -3, (n, dt, t) => { if (!pace(n, dt, [[7.5, -1.45], [6.1, -1.4]], 0.8, 3)) stand(n.R, 0.18); arm(n.R, 1, -0.95 + Math.sin(t * 1.7) * 0.3, 0, -0.4); arm(n.R, 0, -0.3, 0.05, -1.3); }); if (!LITE) npc(s, 'g1', 8.15, -1.45, 7.8, -3, (n, dt, t) => { if (pace(n, dt, [[8.15, -1.45], [9.6, -1.6], [8.6, -0.6]], 1.5, 1.8)) return; stand(n.R, 0.1); arm(n.R, 0, -0.2, 0.1, -0.3); arm(n.R, 1, -1.2 + Math.sin(t * 3) * 0.25, 0, -0.2); }); }
     // bến sông: giặt áo, vá lưới, khuân hàng
-    [[44, -50, 0.05, -1], [10, 40, 0.1, 1], [95, 0, 1, 0.02]].forEach(([x, z, dx, dz], i) => { const a = shoreAt(x, z, dx, dz, -3.2), s = scene_('ben' + i, a[0], a[1], { day: true, far: 70, lines: ['Nước lên rồi, đẩy ghe ra đi!', 'Mẻ lưới này được mấy ký cá linh.', 'Khiêng phụ chú bao gạo lên bờ!'] }), tx = -dz, tz = dx, at = (o, D) => shoreAt(x + tx * o, z + tz * o, dx, dz, D);
+    [[44, -50, 0.05, -1], [10, 40, 0.1, 1], [95, 0, 1, 0.02]].forEach(([x, z, dx, dz], i) => { const a = shoreAt(x, z, dx, dz, -3.2), s = scene_('ben' + i, a[0], a[1], { day: true, far: 70, lines: ['m2|Nước lên rồi, đẩy ghe ra đi!', 'm2|Mẻ lưới này được mấy ký cá linh.', 'm0|Khiêng phụ chú bao gạo lên bờ!'] }), tx = -dz, tz = dx, at = (o, D) => shoreAt(x + tx * o, z + tz * o, dx, dz, D);
       { const p = at(3.2, -1.7), n = npc(s, 'w1', p[0], p[1], p[0] + dx * 5, p[1] + dz * 5, (n, dt, t) => { squat(n.R, 0.6); const w = Math.sin(t * 4.5); arm(n.R, 0, -1.0 - w * 0.18, -0.12, -0.35); arm(n.R, 1, -1.0 + w * 0.18, -0.12, -0.35); }, { free: false }); prop(n.R.root, 'ao', (b) => b.use(MT.CLOTH).blob(0, 0.06, 0.55, 0.22, 0.05, 0.14, C('#b9c7d6'), C('#7f93ab'), 3, 0.5)); }
       { const p = at(-4, -6), n = npc(s, 'm2', p[0], p[1], p[0] - dx * 2 + tx, p[1] - dz * 2 + tz, (n, dt, t) => { cross(n.R, 0.35); const w = Math.sin(t * 2.2); arm(n.R, 0, -0.75, -0.1, -0.95); arm(n.R, 1, -0.9 + w * 0.25, 0.05, -1.0 + w * 0.2); n.R.neck.rotation.x = 0.3; }, { free: false }); prop(n.R.root, 'luoi', (b) => { b.use(MT.STRAW).blob(0, 0.09, 0.5, 0.55, 0.11, 0.38, C('#a7a78c'), C('#6f7360'), 5, 0.45); b.use(MT.WOODX); for (let q = 0; q < 7; q++) b.blob(-0.42 + q * 0.14, 0.16, 0.42 + (q % 2) * 0.1, 0.035, 0.03, 0.03, C('#e8dcc0'), C('#c2a878'), q, 0); }); }
       if (!LITE || i === 0) { const p1 = at(0.2, -8), p2b = at(0, -2.6), n = npc(s, 'm0', p1[0], p1[1], null, null, (n, dt, t) => { pathWalk(n, dt, [p1, p2b], 0.95); walk(n, dt, Math.max(0.05, n.v || 0), false); arm(n.R, 1, -2.2, 0.1, -1.7); arm(n.R, 0, Math.sin(n.ph) * 0.35, 0.1, -0.25); n.bag.visible = n.dir < 0; }, { move: true }); n.bag = prop(n.R.chest, 'bao', (b) => b.use(MT.CLOTH).blob(0.16, 0.33, -0.03, 0.15, 0.13, 0.34, C('#d8cba6'), C('#a8976c'), 4, 0.25)); } });
@@ -5730,6 +5764,7 @@ const PEOPLE = (() => {
         R.chest.scale.setScalar(1 + Math.sin(S.t * 1.8 + n.sd) * 0.008);
         const dx = P.pos.x - n.x, dz = P.pos.z - n.z, dd = Math.hypot(dx, dz); let ty = (Math.sin(S.t * 0.55 + n.sd) + 0.6 * Math.sin(S.t * 1.27 + n.sd * 3)) * 0.34; R.neck.rotation.x += 0.07 * Math.sin(S.t * 1.6 + n.sd * 2);
         if (!n.nohead && dd < 5.5 && (n.free || s.hello > 0)) { let w = Math.atan2(dx, dz) - n.yaw; w = Math.atan2(Math.sin(w), Math.cos(w)); if (Math.abs(w) < 1.9) ty = clamp(w, -1.05, 1.05); }
+        if (VOICE.who === n) R.neck.rotation.x += 0.05 * Math.sin(S.t * 11) + 0.04 * Math.sin(S.t * 6.3);
         R.neck.rotation.y = ny0 + (ty - ny0) * Math.min(1, h * 5); R.mesh.visible = D2(cp, n.x, n.z) > (S.mode === 'game' && MG && !MG.kind.startsWith('talk') ? 1.15 : 0.65); R.mesh.castShadow = !n.noShadow && dd < (MOBILE ? 12 : 30);
       }
       if (s.tick) s.tick(h, S.t);
@@ -5739,10 +5774,11 @@ const PEOPLE = (() => {
     if (S.mode === 'explore' && P.pos.y < 0.9) for (const n of spots) { const dx = P.pos.x - n.x, dz = P.pos.z - n.z, q = dx * dx + dz * dz, r = 0.3 + 0.24 * n.R.k; if (n.s.on && q < r * r && q > 1e-6) { const m = r / Math.sqrt(q); P.pos.x = n.x + dx * m; P.pos.z = n.z + dz * m; } }
     // speech bubbles
     const ex = S.mode === 'explore' && !STORY.busy; sayCD -= dt; laughCD -= dt;
-    if (ex && talk && sayCD <= 0) { const e = el.find((q) => q.t <= 0), L = dark && talk.night ? talk.night : talk.lines; if (e && L.length) { let k = Math.floor(Math.random() * L.length); if (k === talk.last) k = (k + 1) % L.length; talk.last = k; const pool = talk.N.filter((n) => !el.some((q) => q.t > 0 && q.n === n)); if (pool.length) { e.n = pool[Math.floor(Math.random() * pool.length)]; e.t = 3.6; e.d.textContent = L[k]; } } sayCD = 2.6 + Math.random() * 2; }
+    if (ex && VOICE.speaking) { sayCD = Math.max(sayCD, 1.4); for (const e of el) if (e.v && e.t > 0) e.t = Math.max(e.t, 0.5); }
+    if (ex && talk && sayCD <= 0) { const e = el.find((q) => q.t <= 0), L = dark && talk.night ? talk.night : talk.lines; if (e && L.length) { let k = Math.floor(Math.random() * L.length); if (k === talk.last) k = (k + 1) % L.length; talk.last = k; const cutAt = L[k].indexOf('|'), key = cutAt > 0 ? L[k].slice(0, cutAt) : null, line = L[k].slice(cutAt + 1), own = key ? talk.N.filter((n) => n.key === key) : [], pool = own.length ? own : talk.N; if (pool.length) { e.n = pool[Math.floor(Math.random() * pool.length)]; e.t = e.T = Math.max(3.6, 1.6 + line.length * 0.075); e.d.textContent = line; e.v = VOICE.say(line, e.n.key, { who: e.n, seed: e.n.sd, vol: 1.05 - td * 0.07 }); } } sayCD = 2.6 + Math.random() * 2; }
     if (ex && talk && td < 7 && laughCD <= 0 && talk.N[0].kid) { Snd.sfx('laugh'); laughCD = 16 + Math.random() * 16; }
-    for (const e of el) { e.t -= dt; if (e.t <= 0 || !ex || !e.n || !e.n.s.on) { e.d.style.opacity = 0; if (!ex) e.t = 0; continue; }
-      v3.set(e.n.x, e.n.R.root.position.y + e.n.R.hips.position.y + 0.78 * e.n.R.k + 0.12, e.n.z).project(camera); const vis = v3.z < 1 && Math.abs(v3.x) < 0.95 && Math.abs(v3.y) < 0.9; e.d.style.opacity = vis ? Math.min(1, e.t * 3, (3.6 - e.t) * 5) : 0;
+    for (const e of el) { e.t -= dt; if (e.t <= 0 || !ex || !e.n || !e.n.s.on) { e.d.style.opacity = 0; if (e.v && (!ex || e.t > 0) && VOICE.who === e.n) VOICE.stop(); e.v = false; if (!ex) e.t = 0; continue; }
+      v3.set(e.n.x, e.n.R.root.position.y + e.n.R.hips.position.y + 0.78 * e.n.R.k + 0.12, e.n.z).project(camera); const vis = v3.z < 1 && Math.abs(v3.x) < 0.95 && Math.abs(v3.y) < 0.9; e.d.style.opacity = vis ? Math.min(1, e.t * 3, ((e.T || 3.6) - e.t) * 5) : 0;
       const hw = Math.min(110, innerWidth * 0.3); e.d.style.transform = `translate(-50%,-100%) translate(${clamp((v3.x * 0.5 + 0.5) * innerWidth, hw, innerWidth - hw).toFixed(1)}px,${((0.5 - v3.y * 0.5) * innerHeight).toFixed(1)}px)`; }
   }
   // animals keep out of the play spots
@@ -6525,10 +6561,12 @@ function begin(cont) {
   if (!cont) STORY.intro();
 }
 // iOS only unlocks sound on the END of a touch or a click, and drops it after calls, alarms and app switches: try again on every gesture
-for (const e of ['touchend', 'pointerup', 'click', 'keydown']) addEventListener(e, () => { if (S.mode !== 'title' || Snd.ctx) Snd.start(); }, { capture: true, passive: true });
-document.addEventListener('visibilitychange', () => { if (document.hidden) { if (Snd.quiet) Snd.quiet.pause(); if (Snd.ctx) Snd.ctx.suspend().catch(() => {}); } else if (Snd.ctx) Snd.start(); });
+for (const e of ['touchend', 'pointerup', 'click', 'keydown']) addEventListener(e, () => { VOICE.unlock(); if (S.mode !== 'title' || Snd.ctx) Snd.start(); }, { capture: true, passive: true });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { VOICE.stop(); if (Snd.quiet) Snd.quiet.pause(); if (Snd.ctx) Snd.ctx.suspend().catch(() => {}); } else if (Snd.ctx) Snd.start(); });
 function soundLabel() { const b = $('tSound'); if (b) b.textContent = Snd.vol > 0 ? 'Nhạc: Bật' : 'Nhạc: Tắt'; }
 function soundBtn() { Snd.setVol(Snd.vol > 0 ? 0 : 0.7); soundLabel(); toast(Snd.vol > 0 ? 'Âm thanh: BẬT' : 'Âm thanh: TẮT'); }
+const voiceLabel = () => { $('tVoice').textContent = VOICE.on ? 'Giọng: Bật' : 'Giọng: Tắt'; }, voiceBtn = () => { VOICE.toggle(); voiceLabel(); toast(VOICE.on ? 'Giọng đọc: BẬT' : 'Giọng đọc: TẮT'); };
+voiceLabel(); $('tVoice').onclick = (e) => { e.stopPropagation(); voiceBtn(); };
 soundLabel(); $('tSound').onclick = (e) => { e.stopPropagation(); soundBtn(); };
 $('newBtn').onclick = () => begin(false);
 $('contBtn').onclick = () => begin(true);
@@ -6556,6 +6594,7 @@ function tick(raw, skipDraw) {
   if (S.mode === 'explore') {
     if (hit('KeyV')) toast('Phong cách hình ảnh: ' + Post.cycle()); if (hit('KeyG')) S.guide = !S.guide; if (hit('KeyJ')) S.journal = !S.journal; if (hit('KeyH')) S.help = !S.help;
     if (hit('KeyQ')) toast('Chất lượng đồ hoạ: ' + QUAL.cycle());
+    if (hit('KeyT')) voiceBtn();
     if (hit('KeyM')) soundBtn();
     if (hit('F5')) { save(); toast('Đã lưu hành trình.'); }
     movePlayer(dt); interact();
@@ -6565,7 +6604,7 @@ function tick(raw, skipDraw) {
   if (S.mode === 'transition') runTransition(dt);
   if (S.mode === 'cutscene') STORY.runCut(dt);
   if (S.mode === 'explore' || S.mode === 'title') followCam(dt, S.mode === 'title');
-  STORY.update(dt); LIFE.update(dt); PEOPLE.update(dt); SCHOOL.update(dt);
+  STORY.update(dt); LIFE.update(dt); PEOPLE.update(dt); SCHOOL.update(dt); VOICE.update(dt);
   animate(dt);
   for (const a of anim) a.update(dt);
   updateMotes(dt); updateQuest(); updateHud(); Touch.update();
@@ -7232,7 +7271,7 @@ const SCHOOL = (() => {
   function people() {
     PEOPLE.reset();
     // 5A: Giáo dục công dân
-    A.s5 = classRoom(0, 'l5a', ['Thưa cô, em thuộc rồi ạ!', 'Mở vở ra, ghi bài đi bạn.', 'Còn một chỗ trống ở bàn đầu kìa.'], (n, dt, t) => {
+    A.s5 = classRoom(0, 'l5a', ['ub0|Thưa cô, em thuộc rồi ạ!', 'ug1|Mở vở ra, ghi bài đi bạn.', 'ug0|Còn một chỗ trống ở bàn đầu kìa.'], (n, dt, t) => {
       if (C5.stand > 0) { K.stand(n.R, 0); n.x = n.hx = n.hx == null ? n.x : n.hx; K.arm(n.R, 0, -0.05, 0.06, -0.1); K.arm(n.R, 1, -0.05, 0.06, -0.1); return; }
       sit(n); const u = (t * 0.05 + n.q * 0.37) % 1; if (C5.clap > 0) K.clap(n.R, t + n.sd); else if (C5.ask) (n.q % 3 === 0 ? raise : listen)(n, t); else if (u < 0.45) write(n, t); else if (u > 0.85) raise(n, t); else listen(n, t);
     }, (s, x0) => { A.co = K.npc(s, 'co1', x0 + 1.15, -20.4, x0 + 6, -20.5, (n, dt, t) => {
@@ -7241,21 +7280,21 @@ const SCHOOL = (() => {
       if (W1) { K.arm(n.R, 1, -1.9 + Math.sin(t * 9) * 0.08, 0.1 + Math.sin(t * 13) * 0.06, -0.4); K.arm(n.R, 0, -0.3, 0.05, -0.6); } else { K.arm(n.R, 1, -0.75 - 0.5 * Math.max(0, Math.sin(t * 0.9)), 0.12, -0.9); K.arm(n.R, 0, -0.5, 0.0, -1.2); }
     }, { nopush: true, free: false }); });
     // 4B: Toán
-    classRoom(1, 'l4b', ['Bảy lần tám năm mươi sáu!', 'Bài này đặt tính rồi tính nhé các em.', 'Cho tớ mượn cây bút chì với.'], (n, dt, t) => { sit(n, 0.22); const u = (t * 0.045 + n.q * 0.41) % 1; if (u > 0.86) raise(n, t); else if (u < 0.6) write(n, t); else listen(n, t); }, (s, x0) => {
+    classRoom(1, 'l4b', ['ub1|Bảy lần tám năm mươi sáu!', 'thay|Bài này đặt tính rồi tính nhé các em.', 'ug1|Cho tớ mượn cây bút chì với.'], (n, dt, t) => { sit(n, 0.22); const u = (t * 0.045 + n.q * 0.41) % 1; if (u > 0.86) raise(n, t); else if (u < 0.6) write(n, t); else listen(n, t); }, (s, x0) => {
       K.npc(s, 'thay', x0 + 0.9, -21.4, x0 - 2, -21.4, (n, dt, t) => { const u = (t * 0.07) % 1, wr = u < 0.55; const w = wr ? -Math.PI / 2 : Math.PI / 2; let d = w - n.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); n.yaw += d * Math.min(1, dt * 4); if (wr) n.z += (lerp(-21.9, -20.4, u / 0.55) - n.z) * Math.min(1, dt * 3); K.stand(n.R, 0); if (wr) { K.arm(n.R, 1, -1.95 + Math.sin(t * 9) * 0.08, 0.1, -0.35); K.arm(n.R, 0, -0.2, 0.06, -0.3); } else { K.arm(n.R, 1, -1.2 + Math.sin(t * 3) * 0.2, 0.25, -0.5); K.arm(n.R, 0, -0.3, 0.1, -0.7); } }, { nopush: true, free: false });
       K.npc(s, 'ub2', x0 + 0.72, -19.3, x0 - 3, -19.3, (n, dt, t) => { K.stand(n.R, -0.02); K.arm(n.R, 1, -2.05 + Math.sin(t * 8) * 0.09, 0.02 + Math.sin(t * 11) * 0.05, -0.35); K.arm(n.R, 0, -0.1, 0.08, -0.2); }, { nopush: true, free: false }).kid = false; });
     // 3A: Hát nhạc
-    classRoom(2, 'l3a', ['♪ La la lá la...', 'Hai... ba... cùng hát nào các em!', '♪ Đồ rê mi fa son...'], (n, dt, t) => { sit(n, 0.05); const w = Math.sin(t * 3.1); n.R.spine.rotation.z = w * 0.16; n.R.neck.rotation.z = -w * 0.1; if (Math.floor(t / 7) % 2) K.clap(n.R, t * 0.8); else { K.arm(n.R, 0, -0.95 + w * 0.12, -0.2, -0.95); K.arm(n.R, 1, -0.95 + w * 0.12, -0.2, -0.95); } }, (s, x0) => K.npc(s, 'co2', x0 + 1.4, -20.5, x0 + 6, -20.5, (n, dt, t) => { K.stand(n.R, 0); const w = Math.sin(t * 3.1), v = Math.cos(t * 6.2); n.R.spine.rotation.z = w * 0.06; K.arm(n.R, 0, -1.35 + v * 0.22, 0.25 + w * 0.25, -0.75); K.arm(n.R, 1, -1.35 + v * 0.22, 0.25 + w * 0.25, -0.75); }, { nopush: true, free: false }));
+    classRoom(2, 'l3a', ['♪ La la lá la...', 'co2|Hai... ba... cùng hát nào các em!', '♪ Đồ rê mi fa son...'], (n, dt, t) => { sit(n, 0.05); const w = Math.sin(t * 3.1); n.R.spine.rotation.z = w * 0.16; n.R.neck.rotation.z = -w * 0.1; if (Math.floor(t / 7) % 2) K.clap(n.R, t * 0.8); else { K.arm(n.R, 0, -0.95 + w * 0.12, -0.2, -0.95); K.arm(n.R, 1, -0.95 + w * 0.12, -0.2, -0.95); } }, (s, x0) => K.npc(s, 'co2', x0 + 1.4, -20.5, x0 + 6, -20.5, (n, dt, t) => { K.stand(n.R, 0); const w = Math.sin(t * 3.1), v = Math.cos(t * 6.2); n.R.spine.rotation.z = w * 0.06; K.arm(n.R, 0, -1.35 + v * 0.22, 0.25 + w * 0.25, -0.75); K.arm(n.R, 1, -1.35 + v * 0.22, 0.25 + w * 0.25, -0.75); }, { nopush: true, free: false }));
     // 2C: Tập đọc
-    classRoom(3, 'l2c', ['Mời em đọc đoạn tiếp theo.', 'Đọc to, rõ ràng lên nào!', 'Thưa cô, tới lượt em chưa ạ?'], (n, dt, t, s) => { const cur = Math.floor(t / 9) % s.N.length === n.q; if (cur) { K.stand(n.R, 0.02); K.arm(n.R, 0, -0.95, -0.15, -1.05); K.arm(n.R, 1, -0.95, -0.15, -1.05); n.R.neck.rotation.x = 0.2; n.bk.position.set(n.x - 0.3, SCH.fl + 0.86, n.z); n.bk.rotation.z = 0.8; } else { sit(n, 0.2); n.bk.position.set(n.x - 0.4, SCH.fl + 0.667, n.z); n.bk.rotation.z = 0; K.arm(n.R, 0, -0.95, -0.2, -0.85); K.arm(n.R, 1, -0.95 + Math.sin(t * 1.2 + n.sd) * 0.05, -0.2, -0.85); n.R.neck.rotation.x = 0.3; } }, (s, x0) => K.npc(s, 'co3', x0 + 1.3, -20.4, x0 + 6, -20.5, (n, dt, t) => { if (!K.pace(n, dt, [[x0 + 1.3, -20.4], [x0 + 1.3, -22], [x0 + 6.6, -20.5], [x0 + 1.4, -20.5]], 0.6, 3.5)) K.stand(n.R, 0.05); K.arm(n.R, 0, -0.8, -0.05, -1.15); K.arm(n.R, 1, -0.5, 0.05, -1.0); }, { nopush: true, free: false }));
+    classRoom(3, 'l2c', ['co3|Mời em đọc đoạn tiếp theo.', 'co3|Đọc to, rõ ràng lên nào!', 'ug2|Thưa cô, tới lượt em chưa ạ?'], (n, dt, t, s) => { const cur = Math.floor(t / 9) % s.N.length === n.q; if (cur) { K.stand(n.R, 0.02); K.arm(n.R, 0, -0.95, -0.15, -1.05); K.arm(n.R, 1, -0.95, -0.15, -1.05); n.R.neck.rotation.x = 0.2; n.bk.position.set(n.x - 0.3, SCH.fl + 0.86, n.z); n.bk.rotation.z = 0.8; } else { sit(n, 0.2); n.bk.position.set(n.x - 0.4, SCH.fl + 0.667, n.z); n.bk.rotation.z = 0; K.arm(n.R, 0, -0.95, -0.2, -0.85); K.arm(n.R, 1, -0.95 + Math.sin(t * 1.2 + n.sd) * 0.05, -0.2, -0.85); n.R.neck.rotation.x = 0.3; } }, (s, x0) => K.npc(s, 'co3', x0 + 1.3, -20.4, x0 + 6, -20.5, (n, dt, t) => { if (!K.pace(n, dt, [[x0 + 1.3, -20.4], [x0 + 1.3, -22], [x0 + 6.6, -20.5], [x0 + 1.4, -20.5]], 0.6, 3.5)) K.stand(n.R, 0.05); K.arm(n.R, 0, -0.8, -0.05, -1.15); K.arm(n.R, 1, -0.5, 0.05, -1.0); }, { nopush: true, free: false }));
 
     // giờ thể dục
-    { const s = K.scene('td', 17.5, 0, { far: 60, lines: ['Một, hai! Một, hai!', 'Tay thẳng lên nào các em!', 'Hít vào... thở ra...'] });
+    { const s = K.scene('td', 17.5, 0, { far: 60, lines: ['thay2|Một, hai! Một, hai!', 'thay2|Tay thẳng lên nào các em!', 'thay2|Hít vào... thở ra...'] });
       const ex = (n, dt, t) => { const u = (t * 0.42) % 4, k = 0.5 - 0.5 * Math.cos(u * TAU), R = n.R; if (u < 1) { K.stand(R); K.arm(R, 0, -3.0 * k, 0.1, -0.05); K.arm(R, 1, -3.0 * k, 0.1, -0.05); } else if (u < 2) { K.stand(R); K.arm(R, 0, 0, 0.1 + 1.45 * k, 0); K.arm(R, 1, 0, 0.1 + 1.45 * k, 0); } else if (u < 3) { K.stand(R, 0, 0.14 * k); for (const l of R.legs) l.th.rotation.y = 0; K.arm(R, 0, -1.5 * k, 0.05, 0); K.arm(R, 1, -1.5 * k, 0.05, 0); } else { K.stand(R); R.spine.rotation.y = Math.sin(u * TAU) * 0.8; K.arm(R, 0, -0.3, 0.7, -1.5); K.arm(R, 1, -0.3, 0.7, -1.5); } };
       for (let i = 0; i < (MOBILE ? 6 : 9); i++) K.npc(s, UNI[i % 6], 14.8 + (i % 3) * 1.9, -1.8 + Math.floor(i / 3) * 1.9, 14.8 + (i % 3) * 1.9, -9, ex, { free: false });
       const n = K.npc(s, 'thay2', 16.7, -5, 16.7, 5, (n, dt, t) => ex(n, dt, t), { free: false }); K.prop(n.R.chest, 'coi', (b) => b.use(MT.RUST).cyl(V3(0, 0, 0), V3(0, 0, 0.04), 0.018, 0.018, C('#c9ccd0'), C('#e4e6e8'), 8), 0, 0.12, 0.13); }
     // nhảy dây: nhóm bạn mà An sẽ nhập hội
-    { const s = A.rope = K.scene('day2', ROPE.x, ROPE.z, { far: 55, lines: ['Thêm người càng vui, vào đây!', 'Một, hai, ba... nhảy!', 'Tới lượt ai nè?'] }); let a = 0; s.pre = (dt) => { a += dt * TAU * 0.95; };
+    { const s = A.rope = K.scene('day2', ROPE.x, ROPE.z, { far: 55, lines: ['Thêm người càng vui, vào đây!', 'Một, hai, ba... nhảy!', 'ug0|Tới lượt ai nè?'] }); let a = 0; s.pre = (dt) => { a += dt * TAU * 0.95; };
       const turn = (n, dt, t) => { K.stand(n.R, -0.04); K.arm(n.R, 1, -1.0 - Math.cos(a) * 0.4, 0.05 + Math.sin(a) * 0.18 * n.q, -0.4); K.arm(n.R, 0, -0.1, 0.08, -0.25); };
       const jump = (n) => { const h = Math.max(0, Math.cos(a)); K.stand(n.R, 0.05, (1 - h) * 0.05); n.y = 0.01 + h * 0.2; if (h > 0.05) for (const l of n.R.legs) { l.th.rotation.x -= 0.5 * h; l.kn.rotation.x += 0.9 * h; } K.arm(n.R, 0, -0.3 - h * 0.5, 0.25 + h * 0.3, -0.8); K.arm(n.R, 1, -0.3 - h * 0.5, 0.25 + h * 0.3, -0.8); };
       K.npc(s, 'ug0', ROPE.x - 1.9, ROPE.z, ROPE.x, ROPE.z, turn, { q: 1, free: false }); K.npc(s, 'ub1', ROPE.x + 1.9, ROPE.z, ROPE.x, ROPE.z, turn, { q: -1, free: false }); K.npc(s, 'ug1', ROPE.x - 0.35, ROPE.z, ROPE.x - 0.35, 30, jump, { free: false });
@@ -7275,7 +7314,7 @@ const SCHOOL = (() => {
     { const s = K.scene('tpt', TPT.x, TPT.z, { far: 55, lines: ['Chào em! Giữ sân trường sạch đẹp nhé.', 'Ai nhặt được của rơi thì mang tới đây cho cô.'] }); A.tpt = K.npc(s, 'co2', TPT.x, TPT.z, TPT.x - 1, 5, (n, dt, t) => { K.stand(n.R, 0.02); K.arm(n.R, 0, -0.6, -0.15, -1.25); K.arm(n.R, 1, -0.45 - 0.4 * Math.max(0, Math.sin(t * 0.7)), 0.05, -1.05); }); }
     { const s = K.scene('bv', DRUM.x + 1.5, DRUM.z + 0.2, { far: 50, lines: ['Hết tiết là bác đánh trống, tùng tùng tùng!', 'Chạy nhảy cẩn thận nghe con.'] }); K.prop(s.g, 'stool', K.stoolG, DRUM.x + 1.6, SCH.fl, DRUM.z + 0.1); K.npc(s, 'om', DRUM.x + 1.6, DRUM.z + 0.1, DRUM.x + 1, 6, (n, dt, t) => { K.bench(n.R, 0.2, 0.15, 1.6); for (const l of n.R.legs) l.th.rotation.x = -1.75; K.arm(n.R, 0, -0.6, 0.05, -0.9); K.arm(n.R, 1, -0.7, 0.05, -1.0); }); }
     { const s = K.scene('tn', -12, 12.5, { far: 55, lines: ['Hôm nay tổ mình trực nhật.', 'Quét hết lá phượng này là xong!'] }); const br = (n) => { const o = K.prop(n.R.arms[1].hand, 'choi', K.broomG); o.rotation.x = 0.55; o.scale.setScalar(0.8); }; [['ug2', -12.6, 12.2], ['ub1', -9.8, 13.6]].forEach(([k, x, z], i) => br(K.npc(s, k, x, z, x, z + 4, (n, dt, t) => { const w = Math.sin(t * 2.7 + i); K.stand(n.R, 0.3, 0.03); n.R.spine.rotation.y = w * 0.28; K.arm(n.R, 0, -0.75, -0.25, -0.6); K.arm(n.R, 1, -0.65 + w * 0.05, -0.05, -0.35); n.yaw = Math.sin(t * 0.2 + i * 2) * 1.2; n.x = x + Math.sin(t * 0.13 + i) * 1.3; }, { move: true, free: false }))); }
-    { const s = K.scene('duoi', 5, 11, { move: true, far: 60, lines: ['Đố cậu bắt được tớ!', 'Đứng lại, tớ bắt nè!'] }), P1 = [[3, 8], [11, 9], [12, 17], [4, 18.5], [-2, 17.5], [-1, 13]]; const a = K.npc(s, 'ub2', 3, 8, null, null, (n, dt, t) => { K.pathWalk(n, dt, P1, 3.0, true); K.walk(n, dt, Math.max(0.3, n.v || 0)); s.c.set(n.x, 0, n.z); }, { move: true, free: false }); K.npc(s, 'ug0', 1, 9, null, null, (n, dt, t) => { const dx = a.x - n.x, dz = a.z - n.z, d = Math.hypot(dx, dz); K.steer(n, dt, Math.atan2(dx, dz), d > 1.6 ? 3.15 : 2.2, 6); K.walk(n, dt, n.v); K.arm(n.R, 1, -1.3, 0.05, -0.2); }, { move: true, free: false }); }
+    { const s = K.scene('duoi', 5, 11, { move: true, far: 60, lines: ['ub2|Đố cậu bắt được tớ!', 'ug0|Đứng lại, tớ bắt nè!'] }), P1 = [[3, 8], [11, 9], [12, 17], [4, 18.5], [-2, 17.5], [-1, 13]]; const a = K.npc(s, 'ub2', 3, 8, null, null, (n, dt, t) => { K.pathWalk(n, dt, P1, 3.0, true); K.walk(n, dt, Math.max(0.3, n.v || 0)); s.c.set(n.x, 0, n.z); }, { move: true, free: false }); K.npc(s, 'ug0', 1, 9, null, null, (n, dt, t) => { const dx = a.x - n.x, dz = a.z - n.z, d = Math.hypot(dx, dz); K.steer(n, dt, Math.atan2(dx, dz), d > 1.6 ? 3.15 : 2.2, 6); K.walk(n, dt, n.v); K.arm(n.R, 1, -1.3, 0.05, -0.2); }, { move: true, free: false }); }
     PEOPLE.seal();
   }
 
@@ -7337,15 +7376,17 @@ const SCHOOL = (() => {
   function talk(steps, done, o = {}) {
     if (document.pointerLockElement) document.exitPointerLock(); const st = { i: -1, wrong: 0, wait: false }, box = $('dlg'); S.mode = 'game'; $('mini').style.display = 'none'; toastT = 0; chapT = 0; P.vel.set(0, 0, 0); P.speed = 0;
     const btn = (t, f, i) => { const e = document.createElement('button'); e.innerHTML = i == null ? '' : `<b>${i + 1}</b>`; e.appendChild(document.createTextNode(t)); e.onclick = (ev) => { ev.stopPropagation(); f(); }; $('dlgOpts').appendChild(e); return e; };
-    const show = (who, text, opts) => { $('dlgWho').textContent = who; $('dlgText').textContent = text; $('dlgOpts').innerHTML = ''; st.acts = opts.map(([t, f], i) => (btn(t, f, opts.length > 1 ? i : null), f)); };
+    const VK = (w, t) => (t[0] === '(' ? null : /Hạnh/.test(w) ? 'co1' : /Mai/.test(w) ? 'co2' : /Lớp trưởng/.test(w) ? 'ug0' : /^An/.test(w) && !/^Bạn (sẽ|muốn)/.test(t) ? 'an' : null);
+    const show = (who, text, opts) => { const kk = VK(who, text); VOICE.say(text, kk, { seed: 0.07, who: kk === 'co1' ? A.co : kk === 'co2' ? A.tpt : kk === 'an' ? A.an : null }); $('dlgWho').textContent = who; $('dlgText').textContent = text; $('dlgOpts').innerHTML = ''; st.acts = opts.map(([t, f], i) => (btn(t, f, opts.length > 1 ? i : null), f)); };
     const next = () => { st.i++; const s = steps[st.i]; if (!s) { const w = st.wrong; endGame(); if (done) done(w); return; } if (s.on) s.on(); C5.ask = !!s.opts; st.cam = s.cam || st.cam;
       if (!s.opts) show(s.who, s.text, [['Tiếp tục ▸', next]]); else ask(s); };
     const ask = (s) => show(s.who, s.text, s.opts.map(([t, ok, rep]) => [t, () => { C5.ask = false; if (ok) { Snd.sfx('chime'); if (s.right) s.right(); show(s.who, rep, [['Tiếp tục ▸', next]]); } else { st.wrong++; Snd.sfx('flick'); show(s.who, rep, [['Nghĩ lại ▸', () => { C5.ask = true; ask(s); }]]); } }]));
     box.style.display = ''; MG = { kind: 'talk', update(dt) { const cm = st.cam; if (cm) { const p = cm[0], l = cm[1]; camera.position.lerp(p, 1 - Math.exp(-3 * dt)); st.look = st.look ? st.look.lerp(l, 1 - Math.exp(-4 * dt)) : l.clone(); camera.lookAt(st.look); const f = camera.aspect < 1 ? 62 : 46; if (Math.abs(camera.fov - f) > 0.05) { camera.fov += (f - camera.fov) * 0.1; camera.updateProjectionMatrix(); } }
-      ['Digit1', 'Digit2', 'Digit3'].forEach((k, i) => { if (hit(k) && st.acts[i]) st.acts[i](); }); if (st.acts.length === 1 && hit('Space', 'Enter', 'KeyE')) st.acts[0](); }, end() { box.style.display = 'none'; C5.ask = false; C5.stand = 0; P.pose = null; if (o.end) o.end(); } }; if (o.kind) MG.kind = o.kind; next();
+      ['Digit1', 'Digit2', 'Digit3'].forEach((k, i) => { if (hit(k) && st.acts[i]) st.acts[i](); }); if (st.acts.length === 1 && hit('Space', 'Enter', 'KeyE')) st.acts[0](); }, end() { VOICE.stop(); box.style.display = 'none'; C5.ask = false; C5.stand = 0; P.pose = null; if (o.end) o.end(); } }; if (o.kind) MG.kind = o.kind; next();
   }
   const near = (n, h = 1.15, d = 2.0, a = 0.5) => { const y = n.yaw + a, k = camera.aspect < 1 ? 1.25 : 1; d *= 1.35; return [V3(n.x + Math.sin(y) * d * k, h + 0.3, n.z + Math.cos(y) * d * k), V3(n.x, h - (camera.aspect < 1 ? 0.62 : 0.6), n.z)]; };
 
+  const quote = (k, t) => { toast(t); VOICE.say((t.match(/“(.+)”/) || [0, t])[1], k, { seed: 0.07, who: k === 'an' ? A.an : A.tpt }); };
   // ---- the lesson
   function lesson() {
     const x0 = roomX(0), f = SCH.fl, por = camera.aspect < 1, CO = 'Cô Hạnh', bd = [V3(x0 + (por ? 5.6 : 4.3), f + 1.75, -20.4), V3(x0, f + (por ? 1.15 : 1.4), -20.5)], cls = [V3(x0 + 0.9, f + 1.75, -19.2), V3(x0 + 4.6, f + 0.55, -20.9)], me = [V3(x0 + 1.9, f + 1.3, -20.1), V3(SEAT.x + 0.2, f + 0.55, SEAT.z - 0.1)];
@@ -7378,7 +7419,7 @@ const SCHOOL = (() => {
   function friend() {
     const c = ch(), n = A.an, AN = 'An, bạn mới', cam = near(n, 0.95, 1.9, 0.55); P.facing = Math.atan2(n.x - P.pos.x, n.z - P.pos.z);
     if (c.friend === 0) talk([{ who: AN, text: '(An cúi đầu, tay mân mê vạt áo. Hình như bạn ấy chưa quen ai.)', cam }, { who: AN, text: 'Bạn sẽ nói gì?', cam, opts: [['Chào cậu! Tớ học 5A. Cậu tên gì?', 1, 'À... chào cậu. Tớ tên An, nhà tớ mới chuyển về đây.'], ['Sao ngồi một mình vậy, bị phạt hả?', 0, '(An quay mặt đi. Có lẽ nên bắt đầu bằng một lời chào.)'], ['Tránh ra, chỗ này của tớ!', 0, '(An định đứng dậy. Bạn thấy hơi áy náy...)']] }, { who: AN, text: 'Tớ làm rơi cuốn sổ vẽ bìa đỏ. Hình như ở gần cái cây góc sân, phía bên kia...', cam }], () => { c.friend = 1; spawnNote(); toast('Giúp An tìm cuốn sổ vẽ bìa đỏ ở góc sân bên phải, gần cổng.'); save(); });
-    else if (c.friend === 1) toast('An: “Cuốn sổ bìa đỏ, tớ nhớ rơi gần cái cây góc sân bên phải, phía cổng.”');
+    else if (c.friend === 1) quote('an', 'An: “Cuốn sổ bìa đỏ, tớ nhớ rơi gần cái cây góc sân bên phải, phía cổng.”');
     else if (c.friend === 2) talk([{ who: AN, text: 'Ôi, đúng cuốn sổ của tớ rồi! Cảm ơn cậu nhiều lắm!', cam }, { who: AN, text: 'Bạn muốn làm gì tiếp?', cam, opts: [['Ra nhảy dây với tụi tớ đi, đông vui lắm!', 1, 'Thật hả? Tớ... tớ đi với!'], ['Thôi tớ đi chơi đây, chào nhé!', 0, '(An mỉm cười, nhưng lại ngồi xuống một mình. Rủ bạn ấy chơi cùng thử xem?)']] }], () => { c.friend = 3; deedDone(2, 'An chạy ra nhập hội nhảy dây. Cả lớp có thêm một người bạn.'); });
   }
   function purse() {
@@ -7387,7 +7428,7 @@ const SCHOOL = (() => {
   function tpt() {
     const c = ch(), cam = near(A.tpt, 1.45, 2.3, -0.4), CO = 'Cô Mai, Tổng phụ trách';
     if (c.purse === 1) talk([{ who: CO, text: 'Ví của bác bảo vệ đây mà! Bác tìm từ sáng tới giờ. Em thật thà lắm, cô khen em!', cam }], () => { c.purse = 2; deedDone(4, 'Chiếc ví đã về với bác bảo vệ.'); });
-    else if (count() >= 5 && c.lesson && !c.done) finale(); else toast(`Cô Mai: “${c.lesson ? `Em đã làm được ${count()}/5 việc tốt. Cố lên nhé!` : 'Lớp 5A sắp vào tiết Giáo dục công dân, em vào lớp đi kẻo muộn!'}”`);
+    else if (count() >= 5 && c.lesson && !c.done) finale(); else quote('co2', `Cô Mai: “${c.lesson ? `Em đã làm được ${count()}/5 việc tốt. Cố lên nhé!` : 'Lớp 5A sắp vào tiết Giáo dục công dân, em vào lớp đi kẻo muộn!'}”`);
   }
   function finale() {
     const cam = near(A.tpt, 1.45, 2.3, -0.4), CO = 'Cô Mai, Tổng phụ trách';
