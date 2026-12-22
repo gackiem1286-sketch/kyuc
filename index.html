@@ -3298,13 +3298,13 @@ function leafMesh() {
 }
 B.prototype.leaves = function (x, y, z, sx, sy, sz, top, bot, seed = 1) {
   // dense dark core so the canopy reads as solid, then leaf cards on the shell
-  this.blob(x, y, z, sx * 0.56, sy * 0.54, sz * 0.56, bot.clone().multiplyScalar(0.5), bot.clone().multiplyScalar(0.35), seed, 0.25);
+  this.blob(x, y, z, sx * 0.46, sy * 0.44, sz * 0.46, bot.clone().multiplyScalar(0.26), bot.clone().multiplyScalar(0.16), seed, 0.25);
   if (this.cam && Math.max(sx, sz) > 1.4) CAMB.push([x, y, z, sx * 1.25, sy * 1.25, sz * 1.25]);
   if (!LEAFB) return this;
   const r = rng(seed * 7919 + Math.floor(x * 13 + z * 7) + 3);
   const area = 4 * Math.PI * Math.pow(sx * sy * sz, 2 / 3);
   const size = clamp(0.42 * Math.min(sx, sy, sz) + 0.6, 0.5, 2.1);
-  const n = clamp(Math.round(area * 1.45 / (size * size)), 6, MOBILE ? 110 : 170);
+  const n = clamp(Math.round(area * 1.8 / (size * size)), 6, MOBILE ? 130 : 200);
   const u = V3(), v = V3(), nrm = V3(), up = V3(0, 1, 0), tmp = V3();
   for (let i = 0; i < n; i++) {
     // point on/near the ellipsoid shell
@@ -3900,7 +3900,12 @@ function movePlayer(dt) {
   P.vel.x = lerp(P.vel.x, target.x, k); P.vel.z = lerp(P.vel.z, target.z, k);
   if (P.grounded && hit('Space')) { P.vel.y = 6.6; P.grounded = false; }
   P.vel.y -= 20 * dt;
+  const ox = P.pos.x, oz = P.pos.z;
   P.pos.addScaledVector(P.vel, dt);
+  if (S.limit && !S.limit(P.pos.x, P.pos.z)) {      // deep river: slide along the shore instead of walking in
+    if (S.limit(P.pos.x, oz)) P.pos.z = oz; else if (S.limit(ox, P.pos.z)) P.pos.x = ox; else { P.pos.x = ox; P.pos.z = oz; }
+    if (!S.warnRiver) { S.warnRiver = true; toast('Nước sông sâu và chảy xiết lắm.\nNgày ấy, người lớn dặn không bao giờ được bơi ra giữa sông.'); }
+  }
   P.grounded = resolve(P.pos, P.vel);
   if (P.pos.y < -20) P.pos.set(0, 2, 0);
   P.speed = Math.hypot(P.vel.x, P.vel.z);
@@ -4551,7 +4556,7 @@ function buildVillage() {
   clearWorld(); S.world = 'village';
   POND1.set(28, 0, 0); FISH_SPOT.set(21.8, 0.35, -1.0);
   const b = new B(), s = new B(), r = rng(2026), cols = S.cols; s.cam = true;
-  S.ground = (x, z) => (Math.hypot(x - POND1.x, z - POND1.z) < POND1_R - 0.5 ? -0.45 : 0);
+  S.ground = (x, z) => (Math.hypot(x - POND1.x, z - POND1.z) < POND1_R - 0.5 ? -0.45 : 0); S.limit = null;
   const stone = C('#bfae94'), path = C('#ecd3a4'), wood = C('#946b47');
   // overgrown ground
   b.use(MT.GRASS);
@@ -4706,7 +4711,16 @@ function setDoorGlow(k) { const d = S.door; if (!d) return; d.glowM.color.setRGB
 const POND = V3(40, 0, 18), POND_R = 9, DOOR2 = V3(0, -0.05, 5.2), MARBLES = V3(20, 0.04, -4.8), KITE_A = V3(-12, 0.04, 2.6), LANTERN_T = V3(66.5, 0.04, -10.5);
 const VILLAGE_R = [14, -44, 72, -3.6], SCHOOL_R = [-62, -42, -28, -12];
 const roadZ = (x) => (x > 30 ? 6 * Math.sin((x - 30) / 30) : x < -30 ? 6 * Math.sin((x + 30) / 30) : 0);
-const riverZ = (x) => 70 + 8 * Math.sin(x / 35);
+const riverZ = (x) => 900 + 8 * Math.sin(x / 35);   // (the old stream is gone: the village now sits on a river islet)
+// cồn nổi: the whole village is an islet in a wide river. Signed distance to its shore, negative on land.
+const ISL = { cx: 10, cz: -10, hw: 122, hd: 74, rad: 32 }, FARBANK = 30;
+function islandD(x, z) {
+  const qx = Math.abs(x - ISL.cx) - ISL.hw + ISL.rad, qz = Math.abs(z - ISL.cz) - ISL.hd + ISL.rad;
+  return Math.hypot(Math.max(qx, 0), Math.max(qz, 0)) + Math.min(Math.max(qx, qz), 0) - ISL.rad + 3.5 * Math.sin(x / 23 + 1.3) * Math.sin(z / 19) + 2 * Math.sin((x + z) / 11);
+}
+const ISL_GLSL = `float islD(vec2 p){ vec2 q = abs(p - vec2(${ISL.cx.toFixed(1)}, ${ISL.cz.toFixed(1)})) - vec2(${(ISL.hw - ISL.rad).toFixed(1)}, ${(ISL.hd - ISL.rad).toFixed(1)});
+  return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - ${ISL.rad.toFixed(1)} + 3.5 * sin(p.x / 23.0 + 1.3) * sin(p.y / 19.0) + 2.0 * sin((p.x + p.y) / 11.0); }`;
+const shoreH = (d) => (d < -3 ? 0.06 : lerp(0.06, -1.1, smooth(-3, 6, d)));
 const inR = (x, z, r) => x > r[0] && x < r[2] && z > r[1] && z < r[3];
 // village and school ground: rounded, wobbly outlines instead of rectangles (signed distance, negative inside)
 function landD(x, z, R) {
@@ -4725,7 +4739,7 @@ function ditchH(x, z) {
   if (s < w + 0.35) return lerp(-0.52, 0.06, smooth(w * 0.55, w + 0.35, s));
   return lerp(0.06, -0.12, smooth(w + 0.35, w + 1.3, s));
 }
-const riceFree = (x, z) => Math.abs(z - roadZ(x)) < 3.2 || landMin(x, z) < 0 || ditchS(x, z) < DITCH.w + 1.3 || Math.hypot(x - POND.x, z - POND.z) < POND_R + 3.5 || Math.abs(z - riverZ(x)) < 8 || Math.hypot(x - DOOR2.x, z - DOOR2.z) < 3.5;
+const riceFree = (x, z) => islandD(x, z) > -8.5 || Math.abs(z - roadZ(x)) < 3.2 || landMin(x, z) < 0 || ditchS(x, z) < DITCH.w + 1.3 || Math.hypot(x - POND.x, z - POND.z) < POND_R + 3.5 || Math.abs(z - riverZ(x)) < 8 || Math.hypot(x - DOOR2.x, z - DOOR2.z) < 3.5;
 // cross-section of the raised dike road: crowned sandy track with two wheel ruts, grassy verges, soft banks down to the paddies
 function roadH(w) {
   w = Math.abs(w);
@@ -4737,6 +4751,7 @@ function roadH(w) {
 function dikeD(x, z) { const [u, v] = warp(x, z), fu = ((u % 14) + 14) % 14, fv = ((v % 10) + 10) % 10; return Math.min(fu, 14 - fu, fv, 10 - fv); }
 function dikeH(x, z) { const d = dikeD(x, z); return -0.12 + (0.3 + 0.05 * vnoise(x / 4, z / 4, 31)) * (1 - smooth(0.22, 0.78, d)); }
 function countryGround(x, z) {
+  { const id = islandD(x, z); if (id > -8.2) return id > FARBANK ? 0.3 : shoreH(id); }
   if (Math.abs(z - riverZ(x)) < 5) return -0.35;
   if (Math.hypot(x - POND.x, z - POND.z) < POND_R) return -0.25;
   if (ditchS(x, z) < DITCH.w + 1.3) return ditchH(x, z);
@@ -4808,8 +4823,7 @@ function riceField() {
   // far fields: a patchwork carpet to the horizon
   const fb = new B();
   for (let x = -600; x < 600; x += 8) for (let z = -600; z < 600; z += 8) {
-    if (x > -124 && x < 130 && z > -99 && z < 110) continue;
-    if (Math.abs(z - riverZ(x)) < 7) continue;
+    if (islandD(x + 4, z + 4) < FARBANK + 6) continue;
     const k = plotKind(x + 4, z + 4); if (k === 3) continue;
     fb.add(G.quad, M(x + 4, PLOT[k][2] * 0.55, z + 4, 7.4, 1, 7.4), C(PLOT[k][0]).lerp(C(PLOT[k][1]), 0.6));
   }
@@ -4819,7 +4833,7 @@ function riceField() {
 function buildCountry() {
   clearWorld(); S.world = 'country';
   POND1.set(POND.x, 0, POND.z); FISH_SPOT.set(33.6, 0.35, POND.z);
-  S.ground = countryGround;
+  S.ground = countryGround; S.limit = (x, z) => islandD(x, z) < -2.4;
   const b = new B(), s = new B(), r = rng(1989), cols = S.cols; s.cam = true;
   const sand = C('#c9b07a'), wood = C('#7a6654');
   // raised dike road (đường đê): one smooth strip per side, crowned sandy track with ruts, ragged sand edge, grassy banks
@@ -4827,6 +4841,7 @@ function buildCountry() {
     const W = [0, 0.45, 0.8, 1.15, 1.6, 1.95, 2.3, 2.7, 3.05, 3.4, 3.7, 4.0], step = MOBILE ? 2 : 1.25;
     const mud = C('#5a4733'), verge = grassA.clone().multiplyScalar(0.82), tmp = C('#000000');
     for (let x = -320; x < 320; x += step) for (const sd of [-1, 1]) {
+      if (islandD(x, roadZ(x)) > -9) continue;
       const pt = (xx, w) => { const edge = 1.95 + 0.35 * (vnoise(xx / 3.1, sd * 7, 41) - 0.5) + 0.25 * (vnoise(xx / 0.9, sd * 3, 43) - 0.5);
         const ww = w * (1 + 0.04 * (vnoise(xx / 5, sd, 45) - 0.5));
         const k = smooth(edge - 0.3, edge + 0.25, ww), bank = smooth(3.0, 3.9, ww);
@@ -4938,6 +4953,7 @@ function buildCountry() {
   // a belt of coconut, areca and fan palms (was conifers)
   for (let i = 0; i < 56; i++) {
     const x = -110 + i * 4.3 + (r() - 0.5) * 3, z = -62 - r() * 14, k = r();
+    if (islandD(x, z) > -10) continue;
     if (k < 0.45) coconutPalm(b, s, x, z, r); else if (k < 0.75) { arecaPalm(b, s, x, z, r); if (r() < 0.6) arecaPalm(b, s, x + 1.2 + r(), z + (r() - 0.5) * 2, r); } else fanPalm(b, s, x, z, r);
   }
   // wooden rail fences along the road
@@ -4978,7 +4994,7 @@ function buildCountry() {
       s.blob(x, fy + 0.03, z, 0.025, 0.02, 0.025, C('#f2d24a'), C('#d9a62a'), i, 0.2);
     }
   }
-  for (let x = -260; x < 260; x += 4) { const z0 = riverZ(x), z1 = riverZ(x + 4); for (const sd of [-1, 1]) for (const [a0, a1, c] of [[4.6, 5.6, sand], [5.6, 8, grassA]]) { b.use(c === sand ? MT.SAND : MT.GRASS); const p = [V3(x, 0.04, z0 + a0 * sd), V3(x + 4, 0.04, z1 + a0 * sd), V3(x + 4, 0.04, z1 + a1 * sd), V3(x, 0.04, z0 + a1 * sd)]; sd > 0 ? (b.tri(p[0], p[2], p[1], c), b.tri(p[0], p[3], p[2], c)) : (b.tri(p[0], p[1], p[2], c), b.tri(p[0], p[2], p[3], c)); } }
+  if (false) for (let x = -260; x < 260; x += 4) { const z0 = riverZ(x), z1 = riverZ(x + 4); for (const sd of [-1, 1]) for (const [a0, a1, c] of [[4.6, 5.6, sand], [5.6, 8, grassA]]) { b.use(c === sand ? MT.SAND : MT.GRASS); const p = [V3(x, 0.04, z0 + a0 * sd), V3(x + 4, 0.04, z1 + a0 * sd), V3(x + 4, 0.04, z1 + a1 * sd), V3(x, 0.04, z0 + a1 * sd)]; sd > 0 ? (b.tri(p[0], p[2], p[1], c), b.tri(p[0], p[3], p[2], c)) : (b.tri(p[0], p[1], p[2], c), b.tri(p[0], p[2], p[3], c)); } }
   // a little wooden fishing dock on the west bank of the lotus pond, and a stool by the attic house
   b.use(MT.WOODZ);
   for (let x = 29.4; x < 34.4; x += 0.42) b.box(x + 0.2, 0.3, POND.z, 0.38, 0.09, 1.7, C('#8f7f66').multiplyScalar(0.75 + r() * 0.35), null, (r() - 0.5) * 0.05);
@@ -4993,7 +5009,7 @@ function buildCountry() {
   W.add(b.mesh(MAT.v), s.mesh(MAT.v2), leafMesh());
   const paddy = new T.Mesh(new T.PlaneGeometry(1400, 1400).rotateX(-Math.PI / 2), waterMat('#3d4a2c', '#6f7d52', { opacity: 0.94, wave: 0.45 }));
   // no paddy water over the ditch: it has its own, lower water (half of it bailed out)
-  paddy.material.fragmentShader = paddy.material.fragmentShader.replace('void main(){', `void main(){
+  paddy.material.fragmentShader = paddy.material.fragmentShader.replace('void main(){', ISL_GLSL + `\nvoid main(){ if (islD(vW.xz) > -6.0) discard;
     { float dz = vW.z - (${DITCH.z.toFixed(2)} + 0.7 * sin(vW.x / 3.2)); float dx = max(0.0, max(${DITCH.x0.toFixed(1)} - vW.x, vW.x - ${DITCH.x1.toFixed(1)})); if (length(vec2(dx, dz)) < ${(DITCH.w + 0.7).toFixed(2)}) discard; }`);
   {
     const dw = waterMat('#3f3322', '#6e5c40', { opacity: 0.88, wave: 0.7 }), lw = waterMat('#3a2c1d', '#5f4b33', { opacity: 0.8, wave: 0.25 });
@@ -5012,9 +5028,36 @@ function buildCountry() {
   S.paddy = paddy;
   const wm = waterMat('#1d4a48', '#4f8a78', { opacity: 0.85 });
   const pw = new T.Mesh(new T.CircleGeometry(POND_R, 64).rotateX(-Math.PI / 2), wm); pw.position.set(POND.x, 0.04, POND.z); W.add(pw);
-  const rv = new B(); for (let x = -260; x < 260; x += 4) { const z0 = riverZ(x), z1 = riverZ(x + 4), p = [V3(x, 0, z0 - 5), V3(x + 4, 0, z1 - 5), V3(x + 4, 0, z1 + 5), V3(x, 0, z0 + 5)]; rv.tri(p[0], p[2], p[1], C('#ffffff')); rv.tri(p[0], p[3], p[2], C('#ffffff')); }
-  const rvm = rv.mesh(waterMat('#24545a', '#5b8f84', { opacity: 0.9, wave: 1.2 }), false); rvm.material.side = T.DoubleSide; W.add(rvm);
+  // the big river around the islet, with sandy shores and a far bank
+  {
+    const rw = waterMat('#2a5558', '#5d9488', { opacity: 0.93, wave: 1.5 });
+    rw.fragmentShader = rw.fragmentShader.replace('void main(){', ISL_GLSL + '\nvoid main(){ if (islD(vW.xz) < -3.5) discard;');
+    const river = new T.Mesh(new T.PlaneGeometry(1600, 1600).rotateX(-Math.PI / 2), rw); river.position.y = -0.22; W.add(river);
+    const cs = MOBILE ? 1.8 : 1.2, P = [], Cc = [], Tt = [], I = [], X0 = ISL.cx - ISL.hw - 14, Z0 = ISL.cz - ISL.hd - 14;
+    const nx = Math.ceil((ISL.hw * 2 + 28) / cs) + 1, nz = Math.ceil((ISL.hd * 2 + 28) / cs) + 1, vid = new Int32Array(nx * nz).fill(-1);
+    const dry = C('#cdb88a'), wet = C('#8e7a56'), mud = C('#54462f'), cc = C('#000000');
+    const vert = (i, j) => {
+      const k = j * nx + i; if (vid[k] >= 0) return vid[k];
+      const x = X0 + i * cs, z = Z0 + j * cs, d = islandD(x, z), h = shoreH(d) + 0.02 * (vnoise(x / 2, z / 2, 71) - 0.5);
+      cc.copy(dry).lerp(grassB, smooth(-6, -8.5, d) * 0.7).lerp(wet, smooth(-2.5, -0.5, d)).lerp(mud, smooth(0, 3, d)).multiplyScalar(0.9 + 0.2 * vnoise(x / 3, z / 3, 73));
+      P.push(x, h, z); Cc.push(cc.r, cc.g, cc.b); Tt.push(MT.SAND); return (vid[k] = P.length / 3 - 1);
+    };
+    for (let j = 0; j < nz - 1; j++) for (let i = 0; i < nx - 1; i++) {
+      const d = islandD(X0 + (i + 0.5) * cs, Z0 + (j + 0.5) * cs); if (d < -9 || d > 7) continue;
+      const a = vert(i, j), bq = vert(i + 1, j), cq = vert(i + 1, j + 1), dd = vert(i, j + 1); I.push(a, dd, cq, a, cq, bq);
+    }
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('color', new T.Float32BufferAttribute(Cc, 3)); g.setAttribute('aMt', new T.Float32BufferAttribute(Tt, 1));
+    g.setIndex(I); g.computeVertexNormals(); const sm = new T.Mesh(g, MAT.v); sm.receiveShadow = true; W.add(sm);
+    // a few moored sampans (thuyền nan) along the shore
+    const bt = new B(); bt.use(MT.WOODZ);
+    for (const [bx, bz, ry] of [[-60, 66.5, 0.2], [70, 66, -0.3], [138, 5, 1.5]]) {
+      for (let k = -4; k <= 4; k++) { const t = k / 4, w = 0.75 * Math.sqrt(1 - t * t * 0.85); bt.box(bx + Math.cos(ry) * t * 2.6, -0.12 + Math.abs(t) * 0.12, bz - Math.sin(ry) * t * 2.6, 0.62, 0.14, w * 2, C('#4a3a28'), C('#6a5338'), ry); }
+      bt.use(MT.STRAW).box(bx, 0.32, bz, 1.4, 0.5, 1.2, C('#8a7448'), C('#a88f5a'), ry); bt.use(MT.WOODZ);
+    }
+    W.add(bt.mesh(MAT.v));
+  }
   GRASS.build('country', -130, -100, 270, (x, z) => {
+    { const id = islandD(x, z); if (id > -3.5) return 0; if (id > -8.5) return 0.3 * smooth(-3.5, -8.5, id); }
     { const ds = ditchS(x, z); if (ds < DITCH.w + 0.15) return 0; if (ds < DITCH.w + 1.3) return 0.9; }
     if (!riceFree(x, z)) return nearDike(x, z) || landMin(x, z) < 1.4 ? 0.8 : 0;
     if (Math.abs(z - roadZ(x)) < 2.4) return 0;
@@ -5674,7 +5717,7 @@ function frame(now) {
   lanternLight.intensity = 0.3 + 0.9 * S.night;
   if (toastT > 0) { toastT -= dt; $('toast').style.opacity = smooth(0, 0.8, toastT) * (1 - smooth(6, 6.5, toastT)); } else $('toast').style.opacity = 0;
   if (chapT > 0) { chapT -= dt; $('chapter').style.opacity = smooth(0, 1.2, chapT) * (1 - smooth(4.3, 5.5, chapT)); } else $('chapter').style.opacity = 0;
-  const pp = P.pos, water = S.world === 'village' ? 1 - smooth(6, 26, Math.hypot(pp.x - POND1.x, pp.z - POND1.z)) : Math.max(1 - smooth(6, 28, Math.hypot(pp.x - POND.x, pp.z - POND.z)), 1 - smooth(5, 40, Math.abs(pp.z - riverZ(pp.x))));
+  const pp = P.pos, water = S.world === 'village' ? 1 - smooth(6, 26, Math.hypot(pp.x - POND1.x, pp.z - POND1.z)) : Math.max(1 - smooth(6, 28, Math.hypot(pp.x - POND.x, pp.z - POND.z)), 1 - smooth(4, 34, -islandD(pp.x, pp.z)));
   Snd.update(dt, { world: S.world, day: S.daylight, night: S.night, water, music: S.mode === 'game' ? 0.5 : 1 });
   const stEl = document.getElementById('stamp'); if (stEl) { const tx = S.world === 'country' ? "'89  6 14" : "'86  8 15"; if (stEl.textContent !== tx) stEl.textContent = tx; }
   REAL.update();
