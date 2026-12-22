@@ -4388,6 +4388,77 @@ function flower(b, x, z, r) {
   b.tri(V3(x - 0.01, 0, z), V3(x + 0.01, 0, z), V3(x, h, z), C('#4d8c2e'));
   b.blob(x, h, z, s, s * 0.6, s, c, c.clone().multiplyScalar(0.8), Math.floor(r() * 12), 0.2);
 }
+
+// ---------- tropical palms: coconut (dừa), areca (cau), fan palm (cọ) ----------
+// pinnate frond: a drooping rachis with narrow leaflets on both sides (double-sided builder)
+function frond(b, C0, az, elev, L, droop, leaf, c0, c1, r) {
+  const fx = Math.cos(az), fz = Math.sin(az), side = V3(-fz, 0, fx), up = V3(0, 1, 0), N = 12;
+  const pt = (t) => V3(C0.x + fx * Math.cos(elev) * L * t, C0.y + Math.sin(elev) * L * t - droop * L * t * t, C0.z + fz * Math.cos(elev) * L * t);
+  b.use(MT.GEN);
+  for (let i = 0; i < N; i++) {
+    const t0 = i / N, t1 = (i + 1) / N, p0 = pt(t0), p1 = pt(t1);
+    const col = c0.clone().lerp(c1, t0).multiplyScalar(0.9 + r() * 0.2);
+    // rachis
+    b.tri(p0.clone().addScaledVector(side, 0.025), p1, p0.clone().addScaledVector(side, -0.025), col.clone().multiplyScalar(0.8));
+    if (t0 < 0.08) continue;
+    const ll = leaf * (0.25 + 0.75 * Math.pow(Math.sin(Math.PI * Math.min(1, t0 * 1.15)), 0.7));
+    const dir = p1.clone().sub(p0).normalize();
+    for (const sd of [-1, 1]) {
+      const tip0 = p0.clone().addScaledVector(side, sd * ll * 0.85).addScaledVector(up, -ll * (0.35 + 0.3 * t0)).addScaledVector(dir, ll * 0.35);
+      const tip1 = p1.clone().addScaledVector(side, sd * ll * 0.85).addScaledVector(up, -ll * (0.35 + 0.3 * t1)).addScaledVector(dir, ll * 0.35);
+      const mid = p0.clone().lerp(p1, 0.5);
+      b.tri(p0, tip0, mid, col); b.tri(mid, tip1, p1, col.clone().multiplyScalar(0.94));   // two leaflets per step: a serrated, feathery edge
+    }
+  }
+}
+function trunkCurve(b, x, z, H, r0, r1, lean, la, cA, cB, segs, ring) {
+  const pts = [];
+  for (let i = 0; i <= segs; i++) { const t = i / segs, k = lean * Math.pow(t, 1.7); pts.push(V3(x + Math.cos(la) * k, t * H - 0.1, z + Math.sin(la) * k)); }
+  b.use(MT.BARK);
+  for (let i = 0; i < segs; i++) { const t = i / segs, c = (i % 2 && ring ? cB : cA).clone().multiplyScalar(0.9 + 0.2 * Math.sin(i * 2.3)); b.cyl(pts[i], pts[i + 1], lerp(r0, r1, (i + 1) / segs), lerp(r0, r1, t), c, c, 8); }
+  b.use(MT.GEN);
+  return pts[segs];
+}
+function coconutPalm(b, s, x, z, r) {
+  const H = 8 + r() * 5, top = trunkCurve(b, x, z, H, 0.21, 0.14, 1.2 + r() * 2.2, r() * TAU, C('#7d6c58'), C('#6a5a48'), 10, true);
+  b.blob(top.x, top.y - 0.15, top.z, 0.32, 0.38, 0.32, C('#5d5a2c'), C('#3e3a1e'), 3, 0.2);
+  for (let k = 0; k < 6; k++) { const a = k * 1.05 + r(); b.blob(top.x + Math.cos(a) * 0.24, top.y - 0.5 - r() * 0.15, top.z + Math.sin(a) * 0.24, 0.13, 0.15, 0.13, C('#6e7a2a'), C('#4c5220'), k, 0.1); }
+  const n = 12 + Math.floor(r() * 4);
+  for (let i = 0; i < n; i++) {
+    const old = i < 3, e = old ? -0.5 - r() * 0.3 : -0.15 + r() * 0.75;
+    frond(s, top, i * 2.4 + r() * 0.5, e, 3.6 + r() * 1.3, old ? 0.25 : 0.55 + r() * 0.25, 0.95,
+      old ? C('#8a7a3a') : C('#3f6a24'), old ? C('#a08a44') : C('#79a33a'), r);
+  }
+}
+function arecaPalm(b, s, x, z, r) {
+  const H = 9 + r() * 4, top = trunkCurve(b, x, z, H, 0.12, 0.09, 0.2 + r() * 0.5, r() * TAU, C('#9a978a'), C('#7f7c70'), 14, true);
+  b.cyl(top, top.clone().add(V3(0, 1.3, 0)), 0.12, 0.13, C('#5f8a35'), C('#76a040'), 8);       // smooth green crownshaft
+  const c = top.clone().add(V3(0, 1.3, 0));
+  for (let k = 0; k < 2; k++) b.blob(top.x + 0.12, top.y - 0.1 - k * 0.15, top.z, 0.1, 0.22, 0.12, C('#c9a640'), C('#a07a2c'), k, 0.3);   // areca nut bunch
+  for (let i = 0; i < 8; i++) frond(s, c, i * 0.785 + r() * 0.3, 0.55 + r() * 0.5, 2.3 + r() * 0.6, 0.45 + r() * 0.2, 0.7, C('#3c6a26'), C('#7aa83e'), r);
+}
+function fanPalm(b, s, x, z, r) {
+  const H = 3.5 + r() * 3, top = trunkCurve(b, x, z, H, 0.26, 0.22, 0.3 * r(), r() * TAU, C('#5b4b39'), C('#4a3c2d'), 6, true);
+  const n = 14 + Math.floor(r() * 5);
+  for (let i = 0; i < n; i++) {
+    const az = i * 2.4 + r() * 0.4, el = 0.1 + r() * 1.0, pl = 1.2 + r() * 0.9;
+    const d = V3(Math.cos(az) * Math.cos(el), Math.sin(el), Math.sin(az) * Math.cos(el)), end = top.clone().addScaledVector(d, pl);
+    s.use(MT.GEN).cyl(top, end, 0.025, 0.03, C('#6b7f36'), C('#57692b'), 4);
+    // the fan: pleated wedges around the end of the stalk, facing out and up
+    const u = V3(-d.z, 0, d.x).normalize(), v = d.clone().multiplyScalar(0.45).add(V3(0, 0.9, 0)).normalize(), w = v.clone().cross(u).normalize(), R = 0.85 + r() * 0.4, W = 18, old = i < 2;
+    const c0 = old ? C('#8f7d3d') : C('#3d6a28'), c1 = old ? C('#a8914a') : C('#6f9c3c');
+    for (let k = 0; k < W; k++) {
+      const a0 = -1.9 + 3.8 * k / W, a1 = -1.9 + 3.8 * (k + 1) / W, am = (a0 + a1) / 2;
+      const P = (a, rad, fold) => end.clone().addScaledVector(u, Math.sin(a) * rad).addScaledVector(v, Math.cos(a) * rad * 0.9).addScaledVector(w, fold - rad * rad * 0.18);
+      const f = (k % 2 ? 0.07 : -0.07);
+      const e0 = P(a0, R, 0), e1 = P(a1, R, 0), m = P(am, R * 1.08, f), inner = P(am, R * 0.25, f * 0.3);
+      const col = c0.clone().lerp(c1, k / W).multiplyScalar(0.9 + r() * 0.2);
+      s.tri(end, e0, m, col); s.tri(end, m, e1, col.clone().multiplyScalar(0.88));
+      if (r() < 0.5) s.tri(inner, m, P(am + 0.05, R * 1.22, f), col);              // split leaf tips
+    }
+  }
+}
+
 function roundTree(b, x, y, z, h, spread, top, bot, r) {
   const bark = C('#735a47'), pm = b.mt; b.use(MT.BARK);
   b.cyl(V3(x, y, z), V3(x, y + h * 0.6, z), 0.18, 0.3 + spread * 0.04, bark.clone().multiplyScalar(0.75), bark, 8);
@@ -4749,12 +4820,16 @@ function buildCountry() {
   const desk = C('#8f6138');
   b.box(-42, 0.78, -20, 1.3, 0.06, 0.7, desk); for (const [dx, dz] of [[-0.6, -0.3], [0.6, -0.3], [-0.6, 0.3], [0.6, 0.3]]) b.box(-42 + dx, 0.4, -20 + dz, 0.06, 0.74, 0.06, desk);
   cols.push(box3(-42.7, -20.4, -41.3, -19.6, 0.8)); b.use(MT.GEN);
-  // bamboo hedges and a belt of tall cypresses
+  // bamboo hedges
   for (const [ax, az] of [[15.5, -30], [70.5, -28], [-60, -30], [-20, 55], [30, 87], [85, 64]]) {
     for (let i = 0; i < 12; i++) { const px = ax + (r() - 0.5) * 3.2, pz = az + (r() - 0.5) * 3.2, h = 6.5 + r() * 4, tx = px + (r() - 0.5) * 1.8, tz = pz + (r() - 0.5) * 1.8; s.cyl(V3(px, -0.1, pz), V3(tx, h, tz), 0.04, 0.065, C('#8ca34d'), C('#a3b85c'), 5); for (let k = 0; k < 4; k++) s.blob(lerp(px, tx, 0.6 + k * 0.1), h * (0.6 + k * 0.1), lerp(pz, tz, 0.6 + k * 0.1), 0.7, 0.35, 0.7, C('#8fbf4a'), C('#3f7330'), k, 0.4); }
     cols.push(box3(ax - 1.2, az - 1.2, ax + 1.2, az + 1.2, 6));
   }
-  for (let i = 0; i < 60; i++) { const x = -110 + i * 4 + (r() - 0.5) * 3, z = -62 - r() * 14, h = 11 + r() * 7; s.cyl(V3(x, -0.1, z), V3(x, h, z), 0.05, 1.4 + r() * 0.6, C('#2c5230'), C('#62913a'), 9); }
+  // a belt of coconut, areca and fan palms (was conifers)
+  for (let i = 0; i < 56; i++) {
+    const x = -110 + i * 4.3 + (r() - 0.5) * 3, z = -62 - r() * 14, k = r();
+    if (k < 0.45) coconutPalm(b, s, x, z, r); else if (k < 0.75) { arecaPalm(b, s, x, z, r); if (r() < 0.6) arecaPalm(b, s, x + 1.2 + r(), z + (r() - 0.5) * 2, r); } else fanPalm(b, s, x, z, r);
+  }
   // wooden rail fences along the road
   const gaps = [[-4, 4], [16, 30], [42, 50], [-48, -36], [31, 49], [-70, -64], [-14, -10]];
   for (const sd of [-1, 1]) for (let x = -96; x < 100; x += 2.2) {
