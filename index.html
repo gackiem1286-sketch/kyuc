@@ -4735,6 +4735,49 @@ function bananaClump(b, s, x, z, n, r) {
     }
   }
 }
+// extra life for a banana clump: hanging fruit with a purple bud, dry leaves round the stem, young suckers
+function bananaGrove(b, s, x, z, n, r) {
+  bananaClump(b, s, x, z, n, r); S.cols.push(box3(x - 0.45, z - 0.45, x + 0.45, z + 0.45, 2.2));
+  for (let q = 0; q < 1 + n / 4; q++) {                                   // buồng chuối
+    const a = r() * TAU, hx = x + Math.cos(a) * 0.55, hz = z + Math.sin(a) * 0.55, y0 = 1.85 + r() * 0.35; let p = V3(x + Math.cos(a) * 0.1, y0 + 0.25, z + Math.sin(a) * 0.1);
+    b.use(MT.GEN).cyl(V3(x, 0, z), p, 0.075, 0.13, C('#93a05a'), C('#6f6b3f'), 9);
+    for (const m of [V3(x + Math.cos(a) * 0.4, y0 + 0.28, z + Math.sin(a) * 0.4), V3(hx, y0, hz), V3(hx, y0 - 1.0, hz)]) { b.cyl(p, m, 0.018, 0.024, C('#7f9a48'), C('#7f9a48'), 6); p = m; }
+    const ripe = r() < 0.4;
+    for (let t = 0; t < 5; t++) for (let k = 0; k < 9; k++) { const u = k / 9 * TAU + t * 0.4, R = 0.075 + 0.02 * (4 - t) * 0.5, yy = y0 - 0.1 - t * 0.13, c = C(ripe ? '#e2c23c' : '#8fae45'), c2 = C(ripe ? '#c79a2a' : '#5f8330'); const A = V3(hx + Math.cos(u) * 0.03, yy - 0.03, hz + Math.sin(u) * 0.03), Bm = V3(hx + Math.cos(u) * (R + 0.05), yy, hz + Math.sin(u) * (R + 0.05)), E = V3(hx + Math.cos(u) * (R + 0.065), yy + 0.1, hz + Math.sin(u) * (R + 0.065)); b.cyl(A, Bm, 0.022, 0.014, c2, c, 5); b.cyl(Bm, E, 0.007, 0.022, c, c2, 5); }
+    b.blob(hx, y0 - 1.08, hz, 0.06, 0.13, 0.06, C('#7a2f4a'), C('#4a1c33'), 3, 0.08);
+  }
+  for (let q = 0; q < n; q++) {                                           // lá khô rủ quanh gốc
+    const a = r() * TAU, d = 0.3 + r() * 0.5, px = x + Math.cos(a) * d, pz = z + Math.sin(a) * d, w = 0.1 + r() * 0.05, L = 0.9 + r() * 0.5, h = 1.1 + r() * 0.5;
+    s.grid(Array.from({ length: 6 }, (_, i) => { const t = i / 5; return [-1, 0, 1].map((e) => V3(px + Math.cos(a) * 0.35 * Math.sin(t * 2.2) - Math.sin(a) * e * w * Math.sin(Math.PI * (0.12 + t * 0.8)), h - L * t, pz + Math.sin(a) * 0.35 * Math.sin(t * 2.2) + Math.cos(a) * e * w * Math.sin(Math.PI * (0.12 + t * 0.8)))); }), (i, j) => C('#8d6f3e').multiplyScalar(0.7 + 0.35 * vnoise(i + q * 3, j, 41)));
+  }
+  for (let q = 0; q < 2; q++) {                                           // chuối con
+    const a = r() * TAU, px = x + Math.cos(a) * 1.15, pz = z + Math.sin(a) * 1.15, H = 0.35 + r() * 0.3; b.use(MT.GEN).cyl(V3(px, -0.02, pz), V3(px, H, pz), 0.03, 0.055, C('#9db365'), C('#7a7a48'), 7);
+    for (let k = 0; k < 4; k++) { const u = k * 1.7 + r(), Ln = 0.55 + r() * 0.25; s.grid(Array.from({ length: 6 }, (_, i) => { const t = i / 5, o = Ln * t * 0.55, y = H + Ln * t * 0.95 - Ln * 0.5 * t * t, w = 0.1 * Math.pow(Math.sin(Math.PI * Math.min(0.97, 0.1 + t * 0.87)), 0.7); return [-1, 0, 1].map((e) => V3(px + Math.cos(u) * o - Math.sin(u) * e * w, y + Math.abs(e) * 0.03, pz + Math.sin(u) * o + Math.cos(u) * e * w)); }), (i, j) => (j === 1 ? C('#b3cb70') : C('#5f9c35'))); }
+  }
+}
+// luống khoai lang: one ridged heightfield per patch, covered with trailing vines. [x0, z0, x1, z1], ridges run along x
+const BEDS = [[46.6, -39.4, 55.4, -33.6], [59.2, -30.6, 67.4, -24.8], [21.4, -37.2, 29.0, -31.4], [-57.5, -41.2, -46.5, -37.6]], BED_W = 1.16;
+function bedD(x, z, q) { return Math.min(x - q[0], q[2] - x, z - q[1], q[3] - z); }
+function bedH(x, z) { for (const q of BEDS) { const d = bedD(x, z, q); if (d > 0) { const zz = z + 0.05 * Math.sin(x * 0.9 + q[0]), c = 0.5 - 0.5 * Math.cos((zz - q[1]) / BED_W * TAU); return 0.035 + 0.27 * Math.pow(c, 0.75) * smooth(0, 0.45, Math.min(x - q[0], q[2] - x)); } } return -1; }
+function sweetPotato(b, s, r) {
+  const vine = C('#6a4a4a'), soil = C('#7a5a3e'), wet = C('#4c3726');
+  for (const q of BEDS) {
+    const nx = Math.round((q[2] - q[0]) / 0.3), nz = Math.round((q[3] - q[1]) / 0.145);
+    b.use(MT.SOIL).grid(Array.from({ length: nx + 1 }, (_, i) => Array.from({ length: nz + 1 }, (_, j) => { const x = lerp(q[0] + 0.01, q[2] - 0.01, i / nx), z = lerp(q[1] + 0.01, q[3] - 0.01, j / nz), rim = i === 0 || j === 0 || i === nx || j === nz; return V3(x, rim ? 0 : bedH(x, z) + 0.035 * (vnoise(x * 4, z * 4, 57) - 0.5), z); })), (i, j, p) => wet.clone().lerp(soil, smooth(0.03, 0.26, p.y)).multiplyScalar(0.85 + 0.3 * vnoise(p.x * 2, p.z * 2, 58)));
+    const rows = Math.round((q[3] - q[1]) / BED_W), per = MOBILE ? 36 : 66;
+    s.use(MT.GEN);
+    for (let k = 0; k < rows; k++) { const zc = q[1] + (k + 0.5) * BED_W, n = Math.round((q[2] - q[0] - 0.7) * per), young = (k + Math.round(Math.abs(q[0]))) % 4 === 3 ? 0.5 : 1;
+      for (let i = 0; i < n * young; i++) {
+        const x = q[0] + 0.35 + r() * (q[2] - q[0] - 0.7), dz = (r() + r() - 1) * 0.62, z = zc + dz; if (vnoise(x * 1.1, z * 1.1 + k * 9, 61) < 0.2) continue;
+        const y = Math.max(0.04, bedH(x, z)) + 0.05 + r() * 0.1, a = r() * TAU, L = 0.07 + r() * 0.05, ca = Math.cos(a), sa = Math.sin(a), t = 0.25 + r() * 0.5, pt = (f, w, h) => V3(x + ca * f * L - sa * w * L, y + h * L, z + sa * f * L + ca * w * L);
+        const tip = r() < 0.1, c = tip ? C('#7d7440') : C('#3f7a2c').lerp(C('#7fb048'), r()), c2 = c.clone().multiplyScalar(0.84), st = pt(0, 0, 0), lb = pt(-0.32, 0.55, 0.15), rb = pt(-0.32, -0.55, 0.15), lm = pt(0.1, 0.78, 0.12), rm = pt(0.1, -0.78, 0.12), ln = pt(0.68, 0.52, -t * 0.3), rn = pt(0.68, -0.52, -t * 0.3), e = pt(1.3, 0, -t);
+        s.tri(st, lb, lm, c); s.tri(st, lm, ln, c); s.tri(st, ln, e, c); s.tri(st, rm, rb, c2); s.tri(st, rn, rm, c2); s.tri(st, e, rn, c2);
+      }
+      for (let i = 0; i < (q[2] - q[0]) * 0.9; i++) { let x = q[0] + 0.5 + r() * (q[2] - q[0] - 1), z = zc, a = r() < 0.5 ? 1 : -1, p = V3(x, bedH(x, z) + 0.03, z); for (let t = 0; t < 5; t++) { x = clamp(x + (r() - 0.5) * 0.3, q[0] + 0.1, q[2] - 0.1); z += a * 0.12; const m = V3(x, Math.max(0.04, bedH(x, clamp(z, q[1] + 0.02, q[3] - 0.02))) + 0.03, z); s.cyl(p, m, 0.005, 0.006, vine, vine, 4); p = m; } }
+    }
+  }
+  s.use(MT.GEN);
+}
 function gable(b, cx, cy, cz, len, wid, h, over, col, wall) {
   const l = len / 2 + over, w = wid / 2 + over, top = col.clone().multiplyScalar(1.12), eave = col.clone().multiplyScalar(0.85), pm = b.mt;
   b.use(MT.TILE);
@@ -4955,6 +4998,7 @@ function countryGround(x, z) {
   if (Math.abs(z - riverZ(x)) < 5) return -0.35;
   if (Math.hypot(x - POND.x, z - POND.z) < POND_R) return -0.25;
   if (ditchS(x, z) < DITCH.w + 1.3) return ditchH(x, z);
+  { const bh = bedH(x, z); if (bh > 0) return bh; }
   const w = Math.abs(z - roadZ(x)), road = w < 3.95 ? roadH(w) : -1;
   const ld = landMin(x, z), land = ld < 1.6 ? lerp(0.04, -0.14, smooth(-1.2, 1.5, ld)) : -1;
   const base = riceFree(x, z) && Math.hypot(x - DOOR2.x, z - DOOR2.z) >= 3.5 ? 0.04 : Math.max(-0.12, dikeH(x, z));
@@ -5109,6 +5153,7 @@ function buildCountry() {
   // nhà tranh vách đất: daub walls, bamboo frame, thick straw roofs with a low porch
   thatchHouse(b, s, cols, r, 28, -20, 9, 6); thatchHouse(b, s, cols, r, 46, -26, 10, 6, { attic: true }); thatchHouse(b, s, cols, r, 62, -16, 8, 6); thatchHouse(b, s, cols, r, 38, -38, 9, 5.5); thatchHouse(b, s, cols, r, 51.5, -10.5, 7.5, 5);
   for (const [x, z, n] of [[34.6, -17.5, 4], [21.5, -21.5, 3], [53.6, -27.5, 4], [68, -18, 3], [44.6, -39.5, 4], [31.6, -40.5, 3], [57, -8.2, 3]]) bananaClump(b, s, x, z, n, r);
+  { const r2 = rng(777); for (const [x, z, n] of [[69.3, -23.2, 4], [69, -32, 4], [57.2, -30, 4], [33, -43, 4], [19.2, -33.4, 4], [43.4, -34.2, 3], [57.6, -38, 4], [24.4, -40.6, 4], [69.6, -10.8, 3], [16.8, -20.5, 4], [-59.4, -26.5, 4], [-30.4, -28, 4], [-30.6, -34.6, 4], [-44.8, -39.6, 3], [-59.2, -36.5, 3]].slice(0, MOBILE ? 11 : 15)) bananaGrove(b, s, x, z, n, r2); sweetPotato(b, s, r2); }
   for (const [x, z] of [[20.4, -26], [56, -34]]) { const st = C('#ebc266'); b.use(MT.STRAW).cyl(V3(x, 0.04, z), V3(x, 1.2, z), 1.3, 1.45, st.clone().multiplyScalar(0.75), st, 12); b.cyl(V3(x, 1.2, z), V3(x, 3, z), 0.08, 1.45, st, st, 12); strawSkirt(s, x, z, 1.5, 1.35, r); strawSkirt(s, x, z, 1.05, 1.95, r); strawSkirt(s, x, z, 0.6, 2.45, r); b.use(MT.BARK).cyl(V3(x, 2.6, z), V3(x, 3.7, z), 0.03, 0.05, C('#6b5a3a'), C('#6b5a3a'), 6); cols.push(box3(x - 1.3, z - 1.3, x + 1.3, z + 1.3, 2.5)); }
   // the great banyan with aerial roots, the red flame tree at school, round trees
   const banyan = (x, z) => {
@@ -5239,6 +5284,7 @@ function buildCountry() {
     { const id = islandD(x, z); if (id > -3.5) return 0; if (id > -8.5) return 0.3 * smooth(-3.5, -8.5, id); }
     { const ds = ditchS(x, z); if (ds < DITCH.w + 0.15) return 0; if (ds < DITCH.w + 1.3) return 0.9; }
     if (!riceFree(x, z)) return nearDike(x, z) || landMin(x, z) < 1.4 ? 0.8 : 0;
+    if (BEDS.some((q) => bedD(x, z, q) > -0.25)) return 0;
     for (const h of HOUSES) { const q = Math.hypot((x - h.cx) / (h.len * 0.62 + 0.4), (z - h.cz - h.dep / 2 - 2.6) / 3.1) + (vnoise(x * 1.3, z * 1.3, 99) - 0.5) * 0.25; if (q < 0.92) return 0; if (Math.abs(x - h.cx) < h.len / 2 + 1 && Math.abs(z - h.cz) < h.dep / 2 + 0.6) return 0; }
     if (Math.abs(z - roadZ(x)) < 2.4) return 0;
     if (Math.hypot(x - POND.x, z - POND.z) < POND_R + 0.6 || Math.abs(z - riverZ(x)) < 5.8) return 0;
@@ -5576,6 +5622,12 @@ const PEOPLE = (() => {
     { const s = scene_('ga', 45.2, -20.2, { day: true, lines: ['Chíp chíp chíp... lại đây ăn nào!', 'Con gà mái mơ mới ấp được chín con.'] }), n = npc(s, 'w1', 45.2, -20.6, 46, -18, (n, dt, t) => { const u = (t * 0.45) % 1, k = u < 0.35 ? Math.sin(u / 0.35 * Math.PI) : 0; stand(n.R, 0.12); arm(n.R, 0, -0.55, -0.1, -1.25); arm(n.R, 1, -0.4 - k * 0.8, 0.05 + k * 0.3, -1.0 + k * 0.8); n.yaw += Math.sin(t * 0.3) * dt * 0.15; }); prop(n.R.chest, 'bthoc', basketG(['#d9b64e']), 0.02, -0.17, 0.3).scale.setScalar(0.6); }
     { const s = scene_('gia', 56.2, -21.5, { day: true, lines: ['Giã xong mẻ này nấu nồi cơm mới.', 'Thình... thịch... mỏi tay quá!'] }); prop(s.g, 'coi', (b) => { b.use(MT.STONE).cyl(V3(0, 0, 0), V3(0, 0.42, 0), 0.27, 0.2, C('#8f8a80'), C('#a8a294'), 16); b.use(MT.STRAW).cyl(V3(0, 0.4, 0), V3(0, 0.425, 0), 0.2, 0.2, C('#e9dcb0'), C('#e9dcb0'), 14); }, 56.2, 0.04, -21.5);
       const pes = (n, dt, t) => { const u = (t * 0.7 + n.q) % 1, h = u < 0.7 ? smooth(0, 0.7, u) : 1 - smooth(0.7, 0.86, u); stand(n.R, 0.4 - h * 0.3, 0.05 * (1 - h)); arm(n.R, 0, -1.0 - h * 1.05, -0.25, -0.5); arm(n.R, 1, -1.0 - h * 1.05, -0.25, -0.5); n.p.position.set(56.2 + Math.sin(n.yaw) * -0.05, 0.4 + h * 0.5, -21.5 + n.o); }; for (const [k, x, q, o] of [['w0', 55.45, 0, 0.05], ['w2', 56.95, 0.5, -0.05]].slice(0, LITE ? 1 : 2)) { const n = npc(s, k, x, -21.5, 56.2, -21.5, pes, { q, o, free: false }); n.p = prop(s.g, 'chay', (b) => { b.use(MT.WOODV).cyl(V3(0, 0, 0), V3(0, 1.15, 0), 0.028, 0.045, WD, BAM, 8); }); } }
+    // dỡ khoai: một người cuốc luống, một đứa nhỏ nhặt củ
+    { const q = BEDS[0], z0 = q[1] + BED_W * 2.5, s = scene_('khoai', 50, z0, { day: true, lines: ['Củ này bự ghê, tối lùi tro bếp ăn!', 'Coi chừng giẫm lên dây khoai nghen con.', 'Bẻ ít đọt khoai về luộc chấm mắm.'] }), tub = (b) => { b.use(MT.GEN); const r = rng(12); for (let i = 0; i < 13; i++) { const a = r() * TAU, d = 0.32 * Math.sqrt(r()); b.frame = M(Math.cos(a) * d, 0.05 + r() * 0.05, Math.sin(a) * d, 1, 1, 1, r() * 6); b.blob(0, 0, 0, 0.1, 0.042, 0.045, C('#a8485c'), C('#6e2c3c'), i, 0.22); b.frame = null; } };
+      const n = npc(s, 'w1', 49, z0 - 0.62, 49.05, z0 + 3, (n, dt, t) => { const u = (t * 0.55) % 1, h = u < 0.6 ? smooth(0, 0.6, u) : 1 - smooth(0.6, 0.74, u); stand(n.R, 0.62 - h * 0.45, 0.07 * (1 - h)); arm(n.R, 0, -0.95 - h * 1.25, -0.22, -0.35 - h * 0.5); arm(n.R, 1, -0.8 - h * 1.3, -0.12, -0.45 - h * 0.6); n.cu.rotation.x = 0.55 + h * 0.5; }, { free: false }); n.cu = grp(n.R.arms[1].hand, 0, -0.05, 0); prop(n.cu, 'cuoc', (b) => { b.use(MT.WOODV).cyl(V3(0, 0.45, 0), V3(0, -0.85, 0), 0.015, 0.017, WD, BAM, 7); b.use(MT.RUST).box(0, -0.85, 0.09, 0.15, 0.018, 0.2, C('#8f9296'), C('#6b6a68')); });
+      npc(s, 'b1', 51.1, z0 - 0.6, 50.5, z0 + 0.3, (n, dt, t) => { squat(n.R, 0.62); const w = Math.sin(t * 1.6); arm(n.R, 0, -1.0 + w * 0.15, -0.1, -0.5); arm(n.R, 1, -1.05 - w * 0.2, -0.05 + w * 0.2, -0.4); });
+      npc(s, 'g0', 52.4, z0 + 0.62, 51.4, z0, (n, dt, t) => { stand(n.R, 0.1); arm(n.R, 0, -0.75, -0.18, -0.9); arm(n.R, 1, -0.75, -0.18, -0.9); }); prop(s.N[2].R.chest, 'kbk', basketG(['#a8485c']), 0, -0.12, 0.24).scale.setScalar(0.5);
+      prop(s.g, 'khoaid', tub, 50.4, bedH(50.4, z0), z0); prop(s.g, 'kbk', basketG(['#a8485c']), 51.3, bedH(51.3, z0) + 0.01, z0 + 0.1); }
     // chợ quê ven đường
     { const s = scene_('cho', 7.2, -2.4, { day: true, lines: ['Xoài cát mới hái đây, ngọt lắm!', 'Bớt cho cháu hai hào đi bà.', 'Mua mớ rau muống không con?'] }); [['#e2a13a'], ['#5f9a3a', '#7ab648'], ['#c23b2e'], ['#a3a69a']].forEach((f, i) => prop(s.g, 'cb' + i, basketG(f), 6.0 + i * 0.78, 0.02, -2.15 - (i % 2) * 0.12));
       npc(s, 'w0', 6.4, -2.95, 6.5, 0, (n, dt, t) => { squat(n.R, 0.25); const w = Math.sin(t * 0.8) > 0.3; arm(n.R, 1, w ? -1.25 : -0.7, 0, w ? -0.35 : -1.1); arm(n.R, 0, -0.75, -0.1, -1.1); }); npc(s, 'ow', 8.0, -2.95, 7.6, 0, (n, dt, t) => { squat(n.R, 0.2); arm(n.R, 0, -0.75, -0.1, -1.1); arm(n.R, 1, -0.8 + Math.sin(t * 1.4) * 0.15, -0.05, -1.0); });
@@ -5629,7 +5681,7 @@ const PEOPLE = (() => {
       const hw = Math.min(110, innerWidth * 0.3); e.d.style.transform = `translate(-50%,-100%) translate(${clamp((v3.x * 0.5 + 0.5) * innerWidth, hw, innerWidth - hw).toFixed(1)}px,${((0.5 - v3.y * 0.5) * innerHeight).toFixed(1)}px)`; }
   }
   // animals keep out of the play spots
-  const block = (x, z, r) => { for (const s of SC) if (!s.move && D2(s.c, x, z) < r + (s.name === 'rong' ? 3.6 : 2.2)) return true; return false; };
+  const block = (x, z, r) => { if (BEDS.some((q) => bedD(x, z, q) > -r)) return true; for (const s of SC) if (!s.move && D2(s.c, x, z) < r + (s.name === 'rong' ? 3.6 : 2.2)) return true; return false; };
   return { build, update, block, human, get scenes() { return SC; }, sc: null };
 })();
 // ---------- cuộc sống trong làng: trâu bò, lợn ỉ, gà vịt thả rông, thuyền bè ven sông ----------
@@ -5817,7 +5869,7 @@ const LIFE = (() => {
       b.use(MT.STRAW).cyl(V3(0, 1.18, 0.01), V3(0, 1.4, -0.02), 0.006, 0.27, C('#dcc48e'), C('#b89a5e'), 20); b.use(MT.GEN); b.frame = null; }), 0, 0, 0); rider.name = 'rider'; }
     add(bovine('trau'), 38, -13.5, { R: 22 }); add(bovine('nghe'), 40, -14.5, { R: 22, follow: L[1] });
     add(bovine('bo'), 51, -16, { R: 20 }); add(bovine('bo2'), 60, -24, { R: 18 }); add(bovine('be'), 53, -15.5, { R: 20, follow: L[3] });
-    if (!MOBILE) { add(bovine('bo'), -46, -14.5, { R: 14 }); add(bovine('bo2'), 24, -34, { R: 16 }); }
+    if (!MOBILE) { add(bovine('bo'), -46, -14.5, { R: 14 }); add(bovine('bo2'), 25.5, -28.4, { R: 12 }); }
     // lợn ỉ
     const sow = add(pig(false), 34.5, -33, { R: 8 }); for (let i = 0; i < Math.round(5 * n); i++) add(pig(true), 34.5 + Math.cos(i) * 1.2, -33 + Math.sin(i) * 1.2, { R: 8, follow: sow, fr: 1.1 }); add(pig(false), 58, -20.5, { R: 7 });
     // gà
