@@ -67,7 +67,7 @@ html,body{margin:0;height:100%;overflow:hidden;touch-action:none;-webkit-user-se
 .say:after{content:'';position:absolute;left:50%;bottom:-6px;margin-left:-6px;border:6px solid transparent;border-top-color:rgba(255,249,234,.94);border-bottom:0}
 body.cine .say{opacity:0!important}
 #dlg{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom));width:min(720px,94vw);box-sizing:border-box;padding:16px 18px;border-radius:16px;background:rgba(250,243,224,.96);color:#3a2a1c;box-shadow:0 8px 30px rgba(0,0,0,.35);z-index:7;font-family:"Be Vietnam Pro",sans-serif}
-#dlgWho{font-weight:700;font-size:14px;color:#a5322a;margin-bottom:4px}#dlgText{font-size:17px;line-height:1.5;margin-bottom:12px}
+#dlgWho{font-weight:700;font-size:14px;color:#a5322a;margin-bottom:4px}#dlgText{white-space:pre-line;max-height:44vh;overflow-y:auto;font-size:17px;line-height:1.5;margin-bottom:12px}
 #dlgOpts{display:flex;flex-direction:column;gap:8px}#dlgOpts button{font:500 16px/1.35 "Be Vietnam Pro",sans-serif;text-align:left;min-height:46px;padding:9px 14px;border-radius:12px;border:1px solid #cdb68a;background:#fffaf0;color:#3a2a1c;cursor:pointer;display:flex;align-items:center;gap:10px}
 #dlgOpts.two{display:grid;grid-template-columns:1fr 1fr}#dlgOpts.two button{font-size:15px;padding:8px 10px;gap:8px}
 #dlgOpts button:hover,#dlgOpts button:active{background:#ffe9b8}#dlgOpts button:focus-visible{outline:3px solid #a5322a}#dlgOpts b{flex:none;width:26px;height:26px;line-height:26px;border-radius:50%;background:#a5322a;color:#fff;text-align:center;font-size:14px}
@@ -6720,7 +6720,7 @@ function updateQuest() {
     if (!pr.marbles) todo.push([MARBLES.clone().add(V3(0, 0.5, 0)), 'Dưới gốc cây đa đầu làng, lũ trẻ để lại một ván bắn bi. Nhấn E để chơi.']);
     if (!pr.kite) todo.push([KITE_A.clone().add(V3(0, 0.5, 0)), 'Có một con diều buộc ở cọc tre ven đường. Ra đó thả diều, giữ diều bay cao 25 giây.']);
     if (pr.lantern === null) todo.push([LANTERN_T.clone().add(V3(0, 0.9, 0)), 'Trên chiếc bàn trước hiên nhà cuối làng có sẵn nan tre và giấy kính. Hãy làm một chiếc đèn ông sao.']);
-    if (!pr.ga) todo.push([YARD.RING.clone().add(V3(0, 0.8, 1.4)), 'Giữa xóm, tụi nhỏ đang mở hội chọi gà. Cho Gà Tía thi đấu một trận xem!']);
+    if ((pr.ga || 0) < 3) todo.push([YARD.RING.clone().add(V3(0, 0.8, 1.4)), `Giữa xóm, tụi nhỏ đang mở hội chọi gà. Cho Gà Tía thi đấu, thắng đủ ba trận (${pr.ga || 0}/3).`]);
     todo.push(...STORY.todo(p));
     if (STORY.busy) todo.splice(0, todo.length, ...STORY.todo(p));
     todo.sort((a, b) => (STORY.busy ? 0 : a[0].distanceTo(p) - b[0].distanceTo(p)));
@@ -6739,6 +6739,7 @@ function dirLine() {
   const dir = f > 0.8 ? '↑ phía trước' : f < -0.6 ? '↓ phía sau lưng' : rgt > 0 ? '→ bên phải' : '← bên trái';
   return `${dir}  ·  cách ${dist.toFixed(0)} m${t.y - P.pos.y > 2 ? '  (ở trên cao)' : ''}`;
 }
+const summerJournal = () => { const tk = (b) => (b ? '[x]' : '[  ]'); return `NHIỆM VỤ  (J ẩn/hiện)\nPhố Cũ\n${tk(pr.key)} Tìm chiếc chìa khóa\n${tk(pr.door)} Mở cánh cửa cổ\nChương 1 — Mùa Hè Bất Tận\n${tk(pr.mem.includes(0))} Ký ức: Cuộn băng cát-sét\n${tk(pr.fish >= 3)} Câu được 3 con cá (${Math.min(pr.fish, 3)}/3)\n${tk(pr.mem.includes(1))} Ký ức: Con thuyền giấy\n${tk(pr.mem.includes(2))} Ký ức: Chiếc đèn ông sao cũ\n${tk(pr.mem.includes(3))} Ký ức: Cuốn vở cũ\n${tk(pr.mem.includes(4))} Ký ức: Tát mương bắt cá\n${tk(pr.marbles)} Trò chơi: Bắn bi\n${tk(pr.kite)} Trò chơi: Thả diều\n${tk(pr.lantern !== null)} Trò chơi: Làm đèn ông sao\n${tk((pr.ga || 0) >= 3)} Trò chơi: Chọi gà (thắng ${pr.ga || 0}/3)${STORY.journal()}`; };
 function updateHud() {
   const show = S.mode === 'explore';
   $('hud').style.display = show ? '' : 'none';
@@ -6746,7 +6747,7 @@ function updateHud() {
   setText('obj', `${guide.head}\n${guide.step}\n${S.guide ? dirLine() : '(Chỉ dẫn đang tắt — nhấn G để bật)'}`);
   setText('mem', GROW.on() ? GROW.memo() : S.world === 'school' ? `Việc tốt  ${SCHOOL.count()}/5` : `Ký ức  ${pr.mem.length}/${MEM.length}`);
   const tk = (b) => (b ? '[x]' : '[  ]');
-  setText('journal', S.journal && GROW.on() ? GROW.journal() : S.journal && S.world === 'school' ? SCHOOL.journal() : S.journal ? `NHIỆM VỤ  (J ẩn/hiện)\nPhố Cũ\n${tk(pr.key)} Tìm chiếc chìa khóa\n${tk(pr.door)} Mở cánh cửa cổ\nChương 1 — Mùa Hè Bất Tận\n${tk(pr.mem.includes(0))} Ký ức: Cuộn băng cát-sét\n${tk(pr.fish >= 3)} Câu được 3 con cá (${Math.min(pr.fish, 3)}/3)\n${tk(pr.mem.includes(1))} Ký ức: Con thuyền giấy\n${tk(pr.mem.includes(2))} Ký ức: Chiếc đèn ông sao cũ\n${tk(pr.mem.includes(3))} Ký ức: Cuốn vở cũ\n${tk(pr.mem.includes(4))} Ký ức: Tát mương bắt cá\n${tk(pr.marbles)} Trò chơi: Bắn bi\n${tk(pr.kite)} Trò chơi: Thả diều\n${tk(pr.lantern !== null)} Trò chơi: Làm đèn ông sao\n${tk((pr.ga || 0) >= 3)} Trò chơi: Chọi gà (thắng ${pr.ga || 0}/3)${STORY.journal()}` : '');
+  setText('journal', S.journal && GROW.on() ? GROW.journal() : S.journal && S.world === 'school' ? SCHOOL.journal() : S.journal ? summerJournal() : '');
   $('journal').style.display = S.journal ? '' : 'none';
   $('help').style.display = S.help ? '' : 'none';
 }
@@ -6755,7 +6756,7 @@ function updateHud() {
 let focus = null;
 function label(it) {
   if (GROW.on()) return GROW.label(it); if (S.world === 'school') return SCHOOL.label(it);
-  if (it.kind === 'schoolDoor') return '[E]  Bước vào Chương 2: Sân Trường Ngày Ấy';
+  if (it.kind === 'schoolDoor') return '[E]  ' + gateLabel('Chương 2', 'Bước vào Chương 2: Sân Trường Ngày Ấy');
   switch (it.kind) {
     case 'key': return '[E]  Nhặt chiếc chìa khóa cũ';
     case 'cityDoor': return pr.key ? '[E]  Mở khóa cánh cửa' : '[E]  Xem cánh cửa';
@@ -6783,7 +6784,7 @@ function interact() {
   const remove = () => { W.remove(it.obj); S.inter.splice(S.inter.indexOf(it), 1); };
   if (it.door) S.door = it.door;
   if (GROW.on()) GROW.interact(it); else if (S.world === 'school') SCHOOL.interact(it);
-  else if (it.kind === 'schoolDoor') { if (STORY.busy) toast('Đang bị đuổi, chạy đã rồi tính!'); else startTransition('school'); }
+  else if (it.kind === 'schoolDoor') { if (STORY.busy) toast('Đang bị đuổi, chạy đã rồi tính!'); else gateGo('Chương 2', () => startTransition('school')); }
   else if (it.kind === 'key') { pr.key = true; remove(); toast('Bạn tìm thấy một chiếc chìa khóa bằng đồng.\nNó ấm áp, như bàn tay ai đó bạn từng nắm.'); Snd.sfx('chime'); setDoorGlow(1); save(); }
   else if (it.kind === 'memory') { if (!pr.mem.includes(it.id)) pr.mem.push(it.id); remove(); toast('Tìm thấy ký ức: ' + MEM[it.id].name + '\n' + MEM[it.id].text); Snd.sfx('chime'); save(); }
   else if (it.kind === 'cityDoor') { if (pr.key) { pr.door = true; startTransition('country'); } else toast('Cánh cửa đã khóa.\nQua lỗ khóa: ánh sáng ấm áp và tiếng ve sầu râm ran...\nHãy tìm chiếc chìa khóa trước đã.'); }
@@ -7127,7 +7128,20 @@ function choose(who, text, btns) {
   MG = { kind: 'talk menu', update() { btns.forEach((b, i) => { if (hit('Digit' + (i + 1))) b[2](); }); }, end() { $('dlg').style.display = 'none'; } };
   btns = btns.map(([t, f]) => [t, f, () => { go = f; endGame(); if (go) go(); }]); GROW.H.panel(who, text, btns.map((b) => [b[0], b[2]]));
 }
-const gateAsk = (n, go) => choose(`Cánh cổng ${n}`, `Chương này còn việc chưa xong. Đi tiếp tới ${n} luôn không? Tiến trình ở đây vẫn được giữ.`, [['Ở lại làm nốt', null], [`Đi tới ${n}`, go]]);
+// a gate onward opens only when every line of the chapter's checklist is ticked
+const tasksLeft = () => (S.world === 'village' ? [] : (GROW.on() ? GROW.journal() : S.world === 'school' ? SCHOOL.journal() : summerJournal().split('Chương 1')[1]).split('\n').filter((l) => l.startsWith('[  ]')).map((l) => l.slice(4).trim()));
+const gateLabel = (name, open) => { const n = tasksLeft().length; return n ? `Cổng đang khoá: ${name}  (còn ${n} việc)` : open; };
+function gateGo(name, go) {
+  const L = tasksLeft(); if (!L.length) { go(); return; } Snd.sfx('slam');
+  choose(`Cổng ${name} đang khoá`, `Làm xong tất cả nhiệm vụ thì cổng mới mở. Còn ${L.length} việc:\n${L.map((t) => '•  ' + t).join('\n')}`, [['Quay lại làm tiếp', null]]);
+}
+const ONWARD = /^(schoolDoor|c3Door|next)$/;
+function watchGate(dt) {      // the pillar of light appears once the way is open
+  S.gwT = (S.gwT || 0) - dt; if (S.gwT > 0 || S.mode === 'title') return; S.gwT = 0.5; const it = S.inter.find((q) => ONWARD.test(q.kind) && q.door); if (!it) { S.gateD = null; return; }
+  const ok = !tasksLeft().length, d = it.door; d.core.visible = d.halo.visible = ok; d.light.intensity = ok ? 0.6 : 0;
+  if (S.gateD !== d) { S.gateD = d; S.gateOk = ok; } else if (ok && !S.gateOk) { S.gateOk = true; S.gateMsg = true; }
+  if (S.gateMsg && S.mode === 'explore' && toastT < 1.5) { S.gateMsg = false; Snd.sfx('door'); toast('Đã xong tất cả nhiệm vụ. Cánh cổng đã mở!\nĐi theo cột sáng để sang chương tiếp theo.'); }
+}
 const BACK = { country: ['returnDoor', 'village', 'Phố Cũ'], school: ['backDoor', 'country', 'Chương 1'], cap2: ['back', 'school', 'Chương 2'], cap3: ['back', 'cap2', 'Chương 3'], sv: ['back', 'cap3', 'Chương 4'], cuoi: ['back', 'sv', 'Chương 5'] };
 function goBack() {
   const b = BACK[S.world], it = b && S.inter.find((q) => q.kind === b[0]); if (!it) return; if (STORY.busy) { toast('Đang bị đuổi, chạy đã rồi tính!'); return; }
@@ -7214,7 +7228,7 @@ function tick(raw, skipDraw) {
   if (S.mode === 'transition') runTransition(dt);
   if (S.mode === 'cutscene') STORY.runCut(dt);
   if (S.mode === 'explore' || S.mode === 'title') followCam(dt, S.mode === 'title');
-  STORY.update(dt); LIFE.update(dt); PEOPLE.update(dt); ACT.update(dt); SCHOOL.update(dt); GROW.update(dt); VOICE.update(dt);
+  STORY.update(dt); LIFE.update(dt); PEOPLE.update(dt); ACT.update(dt); SCHOOL.update(dt); GROW.update(dt); watchGate(dt); VOICE.update(dt);
   animate(dt);
   for (const a of anim) a.update(dt);
   updateMotes(dt); updateQuest(); updateHud(); Touch.update();
@@ -8061,11 +8075,11 @@ const SCHOOL = (() => {
       case 'bin': if (c.bin) toast('Thùng rác đã gọn gàng.'); else if (c.trash.length >= TRASH.length) { c.bin = true; deedDone(3, 'Sân trường sạch bóng, không còn một mẩu rác.'); } else toast(`Nhặt đủ ${TRASH.length} mẩu rác trên sân rồi bỏ vào đây (${c.trash.length}/${TRASH.length}).`); return true;
       case 'drum': Snd.sfx('drum'); S.cheerT = 2.2; toast('Tùng! Tùng! Tùng!'); return true;
       case 'backDoor': startTransition('country'); return true;
-      case 'c3Door': if (c.done || pr.ch3) startTransition('cap2'); else gateAsk('Chương 3', () => startTransition('cap2')); return true;
+      case 'c3Door': gateGo('Chương 3', () => startTransition('cap2')); return true;
     } return false;
   }
   function label(it) {
-    const c = ch(); return { lesson: c.lesson ? '[E]  Ngồi học lại bài Năm điều Bác Hồ dạy' : '[E]  Ngồi vào chỗ, bắt đầu tiết học', flag: c.flag ? '[E]  Ngắm lá cờ' : '[E]  Vào hàng chào cờ', an: c.friend === 2 ? '[E]  Trả cuốn sổ cho An' : '[E]  Nói chuyện với bạn mới', purse: '[E]  Nhặt chiếc ví rơi', tpt: c.purse === 1 ? '[E]  Trả chiếc ví' : count() >= 5 && c.lesson && !c.done ? '[E]  Báo cáo năm việc tốt' : '[E]  Chào cô Tổng phụ trách', oaq: `[E]  Chơi ô ăn quan   (đã thắng ${c.oaq} ván)`, lon: `[E]  Chơi ném lon   (kỷ lục ${c.lon}/25)`, tapxe: c.bike ? `[E]  Tập xe lại với ba   (ít nhất ${c.bikeFalls} lần ngã)` : '[E]  Tập đi xe đạp với ba', can: '[E]  Cầm bình tưới', bed: '[E]  Tưới luống hoa', note: '[E]  Nhặt cuốn sổ bìa đỏ', bin: '[E]  Bỏ rác vào thùng', drum: '[E]  Đánh trống trường', backDoor: '[E]  Về lại Mùa Hè Bất Tận', c3Door: c.done || pr.ch3 ? '[E]  Bước vào Chương 3: Những Năm Khăn Quàng' : '[E]  Tới cánh cổng Chương 3' }[it.kind] || '';
+    const c = ch(); return { lesson: c.lesson ? '[E]  Ngồi học lại bài Năm điều Bác Hồ dạy' : '[E]  Ngồi vào chỗ, bắt đầu tiết học', flag: c.flag ? '[E]  Ngắm lá cờ' : '[E]  Vào hàng chào cờ', an: c.friend === 2 ? '[E]  Trả cuốn sổ cho An' : '[E]  Nói chuyện với bạn mới', purse: '[E]  Nhặt chiếc ví rơi', tpt: c.purse === 1 ? '[E]  Trả chiếc ví' : count() >= 5 && c.lesson && !c.done ? '[E]  Báo cáo năm việc tốt' : '[E]  Chào cô Tổng phụ trách', oaq: `[E]  Chơi ô ăn quan   (đã thắng ${c.oaq} ván)`, lon: `[E]  Chơi ném lon   (kỷ lục ${c.lon}/25)`, tapxe: c.bike ? `[E]  Tập xe lại với ba   (ít nhất ${c.bikeFalls} lần ngã)` : '[E]  Tập đi xe đạp với ba', can: '[E]  Cầm bình tưới', bed: '[E]  Tưới luống hoa', note: '[E]  Nhặt cuốn sổ bìa đỏ', bin: '[E]  Bỏ rác vào thùng', drum: '[E]  Đánh trống trường', backDoor: '[E]  Về lại Mùa Hè Bất Tận', c3Door: '[E]  ' + gateLabel('Chương 3', 'Bước vào Chương 3: Những Năm Khăn Quàng') }[it.kind] || '';
   }
   function guideFor(p) {
     const c = ch(), H = 'Chương 2 — Sân Trường Ngày Ấy';
@@ -8076,14 +8090,15 @@ const SCHOOL = (() => {
     if (!d[2]) t.push([c.friend === 1 ? NOTE.clone().add(V3(0, 0.6, 0)) : BENCH.clone().add(V3(0.6, 0.8, 0.3)), ['Điều 3: Có bạn mới ngồi một mình dưới gốc phượng. Lại làm quen nhé.', 'Điều 3: Tìm cuốn sổ bìa đỏ của An ở góc sân, gần cái cây phía cổng.', 'Điều 3: Mang cuốn sổ trả lại cho An.'][c.friend]]);
     if (!d[3]) { const l = TRASH.filter((q, i) => !c.trash.includes(i)).sort((a, b) => a.distanceTo(p) - b.distanceTo(p))[0]; t.push(l ? [l.clone().add(V3(0, 0.5, 0)), `Điều 4: Nhặt rác trên sân, đi ngang qua là nhặt được (${c.trash.length}/${TRASH.length}).`] : [BIN.clone().add(V3(0, 0.8, 0)), 'Điều 4: Mang rác bỏ vào thùng màu xanh trước hành lang.']); }
     if (!d[4]) t.push(c.purse ? [TPT.clone().add(V3(0, 1, 0)), 'Điều 5: Mang chiếc ví trả cho cô Tổng phụ trách.'] : [PURSE.clone().add(V3(0, 0.5, 0)), 'Điều 5: Hình như có ai đánh rơi gì đó ở hành lang.']);
-    if (c.done) return [H, `Chương 2 đã hoàn thành! Bước qua cánh cửa sáng cạnh cổng trường để lên cấp 2.${c.bike && c.oaq && c.lon ? '' : ' Còn trò chưa chơi: ' + [c.bike ? '' : 'tập xe với ba', c.oaq ? '' : 'ô ăn quan', c.lon ? '' : 'ném lon'].filter(Boolean).join(', ') + '.'}`, V3(9.6, 1.4, 21.4)];
+    if (c.done) { const q = []; if (!c.bike) q.push([V3(-14.8, 1, -8.9), 'Ba đang đợi ở đầu sân bên trái để dạy bạn đi xe đạp.']); if (!c.oaq) q.push([YARD.OA.clone().add(V3(0, 1, 1.5)), 'Góc sân bên phải, thắng Thảo một ván ô ăn quan.']); if (c.lon < 15) q.push([V3(YARD.LINE_X, 1, YARD.TB.z), `Góc sân bên trái có trò ném lon bằng dép. Hạ đủ 15 lon trong một lượt (${c.lon}/15).`]);
+      if (q.length) { q.sort((a, b) => a[0].distanceTo(p) - b[0].distanceTo(p)); return [H, q[0][1], q[0][0]]; } return [H, 'Chương 2 đã hoàn thành! Bước qua cánh cổng sáng cạnh cổng trường để lên cấp 2.', V3(9.6, 1.4, 21.4)]; }
     if (!c.bike && (t.length || c.done)) t.push([V3(-14.8, 1, -8.9), 'Ba đang đợi ở đầu sân bên trái để dạy bạn đi xe đạp.']);
     if (c.done && !c.oaq) t.push([YARD.OA.clone().add(V3(0, 1, 1.5)), 'Góc sân bên phải, Thảo đang tìm người chơi ô ăn quan.']); if (c.done && !c.lon) t.push([V3(YARD.LINE_X, 1, YARD.TB.z), 'Góc sân bên trái có trò ném lon bằng dép.']);
     if (t.length) { t.sort((a, b) => a[0].distanceTo(p) - b[0].distanceTo(p)); return [H, t[0][1], t[0][0]]; }
     if (!c.done) return [H, 'Đủ năm việc tốt rồi! Tới báo cáo với cô Tổng phụ trách.', TPT.clone().add(V3(0, 1, 0))];
     return [H, 'Chương 2 đã hoàn thành! Bước qua cánh cửa sáng cạnh cổng trường để lên cấp 2.', V3(9.6, 1.4, 21.4)];
   }
-  function journal() { const c = ch(), d = deeds(), tk = (b) => (b ? '[x]' : '[  ]'); return `NHIỆM VỤ  (J ẩn/hiện)\nChương 2 — Sân Trường Ngày Ấy\n${tk(c.lesson)} Học bài Năm điều Bác Hồ dạy${c.lesson ? ` (${c.score} điểm)` : ''}\nNăm việc tốt\n${tk(d[0])} 1. Chào cờ\n${tk(d[1])} 2. Tưới vườn lớp (${c.water.length}/3)\n${tk(d[2])} 3. Kết bạn với An\n${tk(d[3])} 4. Nhặt rác (${c.trash.length}/${TRASH.length})\n${tk(d[4])} 5. Trả của rơi\n${tk(c.done)} Nhận phiếu bé ngoan\nKỷ niệm\n${tk(c.bike)} Tập đi xe đạp với ba\n${tk(c.oaq > 0)} Ô ăn quan (thắng ${c.oaq} ván)\n${tk(c.lon >= 15)} Ném lon (kỷ lục ${c.lon}/25)`; }
+  function journal() { const c = ch(), d = deeds(), tk = (b) => (b ? '[x]' : '[  ]'); return `NHIỆM VỤ  (J ẩn/hiện)\nChương 2 — Sân Trường Ngày Ấy\n${tk(c.lesson)} Học bài Năm điều Bác Hồ dạy${c.lesson ? ` (${c.score} điểm)` : ''}\nNăm việc tốt\n${tk(d[0])} 1. Chào cờ\n${tk(d[1])} 2. Tưới vườn lớp (${c.water.length}/3)\n${tk(d[2])} 3. Kết bạn với An\n${tk(d[3])} 4. Nhặt rác (${c.trash.length}/${TRASH.length})\n${tk(d[4])} 5. Trả của rơi\n${tk(c.done)} Nhận phiếu bé ngoan\nKỷ niệm\n${tk(c.bike)} Tập đi xe đạp với ba\n${tk(c.oaq > 0)} Ô ăn quan (thắng ${c.oaq} ván)\n${tk(c.lon >= 15)} Ném lon, hạ 15 lon (kỷ lục ${c.lon}/25)`; }
   function update(dt) {
     if (S.world !== 'school') { if (A.canH) { A.canH.visible = false; kidRig.arms[0].hand.remove(A.canH); A = {}; } return; }
     const c = ch(); C5.clap = Math.max(0, C5.clap - dt); C5.write = Math.max(0, C5.write - dt);
@@ -8457,7 +8472,7 @@ GROW.defs.cap2 = (() => {
   D.items = {
     lever: [(c) => (c.lever ? 'Thí nghiệm đòn bẩy lại' : 'Lên bảng học bài Đòn bẩy'), lesson], dc: [(c) => `Đá cầu   (kỷ lục ${c.dc})`, () => startGame('dacau')], pen: [(c) => (c.team.length < 3 ? 'Xem sân bóng' : `Đá luân lưu với 8B${c.pen ? '   (đã thắng)' : ''}`), (c) => { if (c.team.length < 3) toast(`Đội 8A mới có ${c.team.length + 1}/4 người.\nRủ thêm Tí, Sơn và Hoa rồi hãy đá.`); else startGame('pen'); }],
     tug: [(c) => (c.tug ? 'Kéo co thêm trận nữa' : 'Vào hàng kéo co'), () => startGame('tug')], mate: [(c, it) => (c.team.includes(it.id) ? `Nói chuyện với ${TEAM[it.id].name}` : `Rủ ${TEAM[it.id].name} vào đội bóng`), mate], an: ['Nói chuyện với An', an],
-    back: ['Về lại Chương 2: Sân Trường Ngày Ấy', () => startTransition('school')], next: [(c) => (c.done || pr.ch4 ? 'Bước vào Chương 4: Phố Huyện Mùa Phượng' : 'Tới cánh cổng Chương 4'), (c) => { if (c.done || pr.ch4) startTransition('cap3'); else gateAsk('Chương 4', () => startTransition('cap3')); }] };
+    back: ['Về lại Chương 2: Sân Trường Ngày Ấy', () => startTransition('school')], next: [() => gateLabel('Chương 4', 'Bước vào Chương 4: Phố Huyện Mùa Phượng'), () => gateGo('Chương 4', () => startTransition('cap3'))] };
   D.steps = [
     { st: 0, name: 'Học Vật lý: Đòn bẩy', done: (c) => c.lever, at: () => V3(LV.x + 1.1, 1.2, LV.z), say: () => 'Tới tiết Vật lý. Vào lớp 8A (cửa đầu tiên bên trái), lên bảng làm thí nghiệm đòn bẩy với thầy Bình.' },
     { st: 1, name: (c) => `Đá cầu (đỡ ${Math.min(8, c.dc)}/8 lần)`, done: (c) => c.dc >= 8, at: () => V3(DC.x, 1, DC.z + 2.1), say: () => 'Đá cầu với Thảo, Bình và Lan ở sân bên trái. Đỡ được 8 lần trong một lượt.' },
@@ -8654,7 +8669,7 @@ GROW.defs.cap3 = (() => {
   const bus = (c) => { const n = GROW.A.ba2, m = GROW.A.me2; if (c.done) { toast('Chuyến xe đã lăn bánh từ lâu, mà bến xe thì vẫn ở đây.'); return; } if (!c.dream) { toast('Ba: “Con lo xong việc ở trường rồi gửi hồ sơ đi, ba mẹ đợi.”'); say(n, 'Con lo xong việc ở trường rồi gửi hồ sơ đi, ba mẹ đợi.'); return; }
     talk(n, 1.5, [['Ba', 'Giấy báo trúng tuyển về rồi! Ba đọc đi đọc lại ba lần mới dám tin.'], { who: 'Mẹ', text: 'Trong ba lô có hũ muối mè, mấy bộ đồ với cái mền. Lạnh thì đắp vô nghe con.', v: 'me', n: m }, { who: 'Bạn', text: 'Xe sắp chạy rồi. Bạn nói gì với ba mẹ?', opts: [['Con đi vài bữa rồi con về.', 1, 'Mẹ quay mặt đi, chỉnh lại quai ba lô cho bạn lần thứ ba.'], ['Ba mẹ giữ sức khoẻ, tuần nào con cũng viết thư.', 1, 'Ba gật đầu, tay vẫn vịn thành xe như ngày giữ yên xe đạp.']] }], () => STORY.play([{ dur: 5, cam: [V3(64, 2.4, 24), V3(66.4, 1.9, 22)], look: [V3(BUS.x + 1.8, 1.3, 18.4)], text: `Con đường tới ước mơ ${c.dream} bắt đầu từ một cái bến xe bụi đỏ.` }, { dur: 6, cam: [V3(60, 3.4, 30), V3(30, 9, 33)], look: [V3(70, 1.4, 18), V3(60, 1, 28)], text: 'Qua ô cửa kính, ba mẹ nhỏ dần.\nTới khi không còn thấy nữa, bạn vẫn vẫy tay.', start: () => H.snd('horn2') }], () => { c.done = true; chapter('Chuyến xe đầu tiên', 'Hoàn thành Chương 4'); save(); }), { d: 2.9, a: -1.0 }); };
   D.items = { exam: [(c) => (c.exam ? 'Ôn lại sáu câu hỏi' : 'Vào chỗ, ôn thi cùng cô Hạnh'), exam], giao: [(c) => (c.giao ? `Giao hàng thêm chuyến nữa   (kỷ lục ${c.giao}/10)` : 'Giao hàng giúp mẹ'), () => startGame('giao')], cl: ['Đánh cầu lông với An', () => startGame('clong')], tv: [(c) => `Chơi điện tử với Tí   (kỷ lục ${c.tv})`, () => startGame('tv')], post: [(c) => (c.dream ? 'Hỏi thăm bưu điện' : 'Nộp hồ sơ thi đại học'), post], bus: ['Nói chuyện với ba mẹ', bus],
-    back: ['Về lại Chương 3: Những Năm Khăn Quàng', () => startTransition('cap2')], next: [(c) => (c.done || pr.ch5 ? 'Bước vào Chương 5: Thành Phố Lên Đèn' : 'Tới cánh cổng Chương 5'), (c) => { if (c.done || pr.ch5) startTransition('sv'); else gateAsk('Chương 5', () => startTransition('sv')); }] };
+    back: ['Về lại Chương 3: Những Năm Khăn Quàng', () => startTransition('cap2')], next: [() => gateLabel('Chương 5', 'Bước vào Chương 5: Thành Phố Lên Đèn'), () => gateGo('Chương 5', () => startTransition('sv'))] };
   D.steps = [
     { st: 0, name: (c) => `Ôn thi lớp 12A${c.exam ? ` (${c.exam} điểm)` : ''}`, done: (c) => !!c.exam, at: () => (P.pos.z > 23 ? V3(0, 1.2, 22.6) : V3(roomX(0) + 1.9, 1.1, -20.3)), say: () => (P.pos.z > 23 ? 'Đi dọc phố tới cổng trường cấp 3, cổng vàng mái ngói.' : 'Vào lớp 12A (cửa đầu tiên bên trái), ôn thi cùng cô Hạnh.') },
     { st: 1, name: (c) => `Giao hàng giúp mẹ (${Math.min(6, c.giao)}/6 nhà)`, done: (c) => c.giao >= 6, at: () => V3(HOME.x, 1, 38.9), say: () => 'Mẹ đang đợi ở tiệm tạp hoá Cô Ba, đối diện trường. Đạp xe giao hàng giúp mẹ.' },
@@ -8806,7 +8821,7 @@ GROW.defs.sv = (() => {
   }
   D.reroute = (p, q) => { const n = (z) => z < 18; if (n(p.z) === n(q[0].z)) return q; return [V3(0, 1, n(p.z) ? 8.6 : 27.2), `Qua đường ở vạch trắng. ${q[1]}`]; };
   D.items = { cross: [(c) => (c.cross >= 2 ? 'Qua đường' : 'Qua đường giữa dòng xe'), (c, it) => { cdir = it.id; if (c.cross >= 2) quick(it.id); else startGame('cross'); }], robot: [(c) => (c.robot ? 'Lập trình robot lại' : 'Vào phòng máy học Tin'), lab], pho: [(c) => (c.pho ? `Phụ quán thêm một ca   (kỷ lục ${c.pho}/8)` : 'Xin phụ quán phở Bà Sáu'), () => startGame('pho')], gui: [(c) => (c.gui ? `Đàn thêm bài nữa   (${c.gui}%)` : 'Ngồi xuống, ôm cây đàn'), () => startGame('gui')], call: ['Gọi điện về nhà', (c) => { if (c.call) toast('Thẻ đã hết tiền. Nhưng Tết này bạn sẽ về.'); else call(c); }],
-    back: ['Về lại Chương 4: Phố Huyện Mùa Phượng', () => startTransition('cap3')], next: [(c) => (c.done ? 'Bước vào Chương 6: Ngày Chung Đôi' : 'Tới cánh cổng Chương 6'), (c) => { if (c.done) startTransition('cuoi'); else gateAsk('Chương 6', () => startTransition('cuoi')); }] };
+    back: ['Về lại Chương 4: Phố Huyện Mùa Phượng', () => startTransition('cap3')], next: [() => gateLabel('Chương 6', 'Bước vào Chương 6: Ngày Chung Đôi'), () => gateGo('Chương 6', () => startTransition('cuoi'))] };
   D.steps = [
     { st: 0, name: 'Qua đường tới trường', done: (c) => c.cross > 0, at: () => V3(0, 1, 27.2), say: () => 'Trường đại học ở bên kia đường. Ra vạch trắng, giữ bình tĩnh và đi đều chân.' },
     { st: 1, name: 'Phòng máy: lập trình robot', done: (c) => !!c.robot, at: () => V3(17, 1, -11.6), say: () => 'Vào phòng máy tính bên phải sân trường, học bài lập trình đầu tiên.' },
@@ -8957,7 +8972,7 @@ GROW.defs.cuoi = (() => {
   };
   const ready = (c) => { const A = GROW.A; if (c.ready) { toast('Ba: “Đoàn đông đủ rồi, ra cầu tre thôi con.”'); return; } talk(A.me, 1.45, [['Mẹ', 'Đứng yên mẹ sửa lại cái khăn đóng. Mới hôm nào còn quàng khăn đỏ, giờ đã thành chú rể.'], { who: 'Ba', text: 'Hồi tập xe cho con, ba buông tay lúc con không để ý. Hôm nay ba cũng buông lần nữa đây.', v: 'ba', n: A.ba, cam: H.cam(A.ba, 1.5, 2.5, 0.9) }, { who: 'Bạn', text: 'Bạn nói gì với ba mẹ?', opts: [['Con cảm ơn ba mẹ.', 1, '(Mẹ vuốt lại vạt áo bạn, tay hơi run.)'], ['Con cưới gần xịu à, mai con về ăn cơm!', 1, '(Ba bật cười: “Nhà lúc nào cũng để cửa.”)']] }, ['Mẹ', 'Nhà gái ở bên kia cầu tre. Mâm quả con bưng cho khéo, đừng để rớt nghe!']], () => { c.ready = true; GROW.tick('Đoàn rước dâu lên đường!', 'Ra cầu tre, bưng mâm quả sang nhà gái.'); }, { d: 2.6, a: -0.5 }); };
   D.items = { ready: ['Nói chuyện với ba mẹ', ready], cau: [(c) => (c.cau ? 'Bưng mâm quả qua cầu lần nữa' : 'Bưng mâm quả qua cầu tre'), (c) => { if (!c.ready) toast('Ba mẹ đang đợi trong sân. Vào chào ba mẹ rồi hãy lên đường.'); else startGame('cau'); }], gate: [(c) => (c.gate ? 'Cổng nhà gái' : 'Xin vào rước dâu'), (c) => (c.gate ? toast('Cổng đã mở, mời vào!') : gate(c))], tra: [(c) => (c.tra ? `Rót trà thêm lượt nữa   (${c.tra}/6)` : 'Rót trà mời hai họ'), (c) => { if (c.gate) startGame('tra'); }], le: [(c) => (c.le ? 'Bàn thờ gia tiên' : 'Làm lễ gia tiên'), le], anh: [(c) => (c.anh ? `Chụp thêm ảnh   (${c.anh}/9)` : 'Chụp ảnh cưới'), (c) => { if (c.le) startGame('anh'); else toast('Bác thợ ảnh: “Làm lễ xong rồi mình chụp nha!”'); }], tiec: ['Ngồi lại với An', tiec],
-    back: ['Về lại Chương 5: Thành Phố Lên Đèn', () => startTransition('sv')], next: [(c) => (c.done ? 'Trở về Phố Cũ' : 'Tới cánh cổng về Phố Cũ'), (c) => { if (c.done) startTransition('village'); else gateAsk('Phố Cũ', () => startTransition('village')); }] };
+    back: ['Về lại Chương 5: Thành Phố Lên Đèn', () => startTransition('sv')], next: [() => gateLabel('Phố Cũ', 'Trở về Phố Cũ'), () => gateGo('Phố Cũ', () => startTransition('village'))] };
   D.steps = [
     { st: 0, name: 'Chào ba mẹ', done: (c) => c.ready, at: () => V3(-33.4, 1.2, -4), say: () => 'Ba mẹ đang đợi trong sân nhà, dưới cổng hoa Tân Hôn.' },
     { st: 1, name: 'Bưng mâm quả qua cầu tre', done: (c) => c.cau, at: () => V3(-7.4, 1, RZ), say: () => 'Ra cầu tre cuối đường, bưng mâm quả sang nhà gái.' },
