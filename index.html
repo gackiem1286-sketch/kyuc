@@ -90,29 +90,31 @@ G chỉ dẫn · J nhật ký · V đổi phong cách · Q chất lượng đồ
 <div id="mini" class="ov" style="display:none"><div id="miniBars"></div><div id="miniText" class="pn"></div></div>
 <style>
 #touch{position:fixed;inset:0;pointer-events:none}
-#touch button{pointer-events:auto;font:600 15px "Be Vietnam Pro",sans-serif;color:#3b2a14;background:rgba(255,246,226,.82);border:0;border-radius:999px;min-width:56px;min-height:56px;padding:0 14px;box-shadow:0 3px 10px rgba(0,0,0,.25);touch-action:none}
-#touch button.on{background:#ffd98c}
-#touch button.big{min-width:86px;min-height:86px;font-size:17px}
-#joy{position:absolute;left:calc(22px + env(safe-area-inset-left));bottom:calc(26px + env(safe-area-inset-bottom));width:132px;height:132px;border-radius:50%;background:rgba(255,255,255,.18);border:2px solid rgba(255,255,255,.45);pointer-events:auto;touch-action:none}
-#knob{position:absolute;left:38px;top:38px;width:56px;height:56px;border-radius:50%;background:rgba(255,246,226,.85);box-shadow:0 2px 8px rgba(0,0,0,.3)}
-#tRight{position:absolute;right:calc(18px + env(safe-area-inset-right));bottom:calc(26px + env(safe-area-inset-bottom));display:grid;grid-template-columns:auto auto;gap:12px;justify-items:center;align-items:end}
+#touch button{pointer-events:auto;font:500 13px "Be Vietnam Pro",sans-serif;letter-spacing:.2px;color:#f7eedc;background:rgba(22,17,12,.34);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border:1px solid rgba(255,238,210,.3);border-radius:999px;min-width:46px;min-height:46px;padding:0 12px;box-shadow:none;touch-action:none;text-shadow:0 1px 2px rgba(0,0,0,.5);-webkit-user-select:none;user-select:none}
+#touch button.on{background:rgba(255,214,140,.55);border-color:rgba(255,226,170,.75);color:#fff}
+#touch button.big{min-width:64px;min-height:64px;font-size:13.5px}
+#joy{position:absolute;left:calc(20px + env(safe-area-inset-left));bottom:calc(22px + env(safe-area-inset-bottom));width:112px;height:112px;border-radius:50%;background:rgba(22,17,12,.22);border:1px solid rgba(255,238,210,.35);pointer-events:auto;touch-action:none}
+#knob{position:absolute;left:33px;top:33px;width:46px;height:46px;border-radius:50%;background:rgba(255,244,222,.55);border:1px solid rgba(255,255,255,.6);box-shadow:0 1px 6px rgba(0,0,0,.25)}
+#tRight{position:absolute;right:calc(16px + env(safe-area-inset-right));bottom:calc(22px + env(safe-area-inset-bottom));display:grid;grid-template-columns:auto auto;gap:10px;justify-items:center;align-items:end}
 #tGame{position:absolute;left:0;right:0;bottom:calc(12px + env(safe-area-inset-bottom));display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding:0 10px}
-#tGame button{min-height:48px;font-size:14px}#tGame button.big{min-height:64px;min-width:120px}
-#tTop{position:absolute;right:calc(10px + env(safe-area-inset-right));top:calc(10px + env(safe-area-inset-top));display:none;flex-direction:column;gap:8px}
+#tGame button{min-height:42px;font-size:13px}#tGame button.big{min-height:52px;min-width:104px}
+#tTop{position:absolute;right:calc(10px + env(safe-area-inset-right));top:calc(10px + env(safe-area-inset-top));display:none;flex-direction:column;align-items:flex-end;gap:6px}
 body[data-mode=explore] #tTop{display:flex}
-#tTop button{min-height:44px;min-width:44px;font-size:13px}
+#tTop button{min-height:34px;min-width:34px;font-size:12px;padding:0 12px}
 #tGame,#joy,#tRight,#tGame .g{display:none}
 body[data-mode=explore] #joy,body[data-mode=explore] #tRight{display:block}
 body[data-mode=explore] #tRight{display:grid}
 body[data-mode^=game] #tGame{display:flex}
 body[data-mode^=game] #tGame .all,body[data-mode="game marbles"] #tGame .marbles,body[data-mode="game kite"] #tGame .kite,body[data-mode="game lantern"] #tGame .lantern{display:inline-block}
 body.touch #help{display:none!important}
-body.touch #mini{bottom:calc(196px + env(safe-area-inset-bottom))}
-body.touch #prompt{bottom:calc(178px + env(safe-area-inset-bottom))}
+body.touch #mini{bottom:calc(150px + env(safe-area-inset-bottom))}
+body.touch #prompt{bottom:calc(178px + env(safe-area-inset-bottom));left:12px;right:12px}
+body.touch #promptText{font-size:14px;padding:7px 14px}
+body.touch #qBtn{font-size:11.5px;padding:5px 10px}
 @media (max-width:700px){
- #obj{font-size:13.5px;max-width:calc(100vw - 118px);left:10px;top:calc(10px + env(safe-area-inset-top))}
- body.touch #side{top:calc(172px + env(safe-area-inset-top))}
- #side{top:auto;bottom:auto;top:calc(172px + env(safe-area-inset-top));right:12px}
+ #obj{font-size:13px;max-width:calc(100vw - 132px);left:10px;top:calc(10px + env(safe-area-inset-top))}
+ body.touch #side{top:calc(132px + env(safe-area-inset-top))}
+ #side{top:auto;bottom:auto;top:calc(132px + env(safe-area-inset-top));right:12px}
  #mem{font-size:14px}#journal{font-size:12.5px}
  #toast{top:30%}#toastText{font-size:15px}
  #miniText{font-size:13.5px}.bar span{width:84px;font-size:12.5px}.bar i{width:min(200px,50vw)}
@@ -4639,7 +4641,7 @@ function riceField() {
       const k = j * nx + i; if (vid[k] >= 0) return vid[k];
       const x = X0 + i * cs, z = Z0 + j * cs, h = dikeH(x, z), t = smooth(-0.02, 0.15, h);
       cc.copy(mud).lerp(top, t).lerp(dry, t * 0.35 * vnoise(x / 6, z / 6, 33)).multiplyScalar(0.85 + 0.3 * vnoise(x / 1.3, z / 1.3, 35));
-      P.push(x, h, z); Cc.push(cc.r, cc.g, cc.b); Tt.push(t > 0.55 ? MT.GRASS : MT.SOIL);
+      P.push(x, h, z); Cc.push(cc.r, cc.g, cc.b); Tt.push(MT.GRASS);
       return (vid[k] = P.length / 3 - 1);
     };
     for (let j = 0; j < nz - 1; j++) for (let i = 0; i < nx - 1; i++) {
@@ -4684,7 +4686,7 @@ function buildCountry() {
         const a = pt(x, W[i]), bq = pt(x + step, W[i]), cq = pt(x + step, W[i + 1]), d = pt(x, W[i + 1]);
         const tri = (A, Bv, Cv) => { b.use(A.m); b.p.push(A.p.x, A.p.y, A.p.z, Bv.p.x, Bv.p.y, Bv.p.z, Cv.p.x, Cv.p.y, Cv.p.z);
           const n = Bv.p.clone().sub(A.p).cross(Cv.p.clone().sub(A.p)).normalize(); if (n.y < 0) n.negate();
-          for (const V of [A, Bv, Cv]) { b.n.push(n.x, n.y, n.z); b.c.push(V.c.r, V.c.g, V.c.b); b.t.push(V.m); } };
+          const mt = (A.m === Bv.m && Bv.m === Cv.m) ? A.m : MT.GRASS; for (const V of [A, Bv, Cv]) { b.n.push(n.x, n.y, n.z); b.c.push(V.c.r, V.c.g, V.c.b); b.t.push(mt); } };
         if (sd > 0) { tri(a, cq, bq); tri(a, d, cq); } else { tri(a, bq, cq); tri(a, cq, d); }
       }
     }
@@ -4859,7 +4861,7 @@ const Touch = (() => {
   $('touch').style.display = '';
   const joy = $('joy'), knob = $('knob');
   let joyId = null, lookId = null, jx = 0, jy = 0, lx = 0, ly = 0;
-  const R = 52;
+  const R = 42;
   joy.addEventListener('touchstart', (e) => { const t = e.changedTouches[0]; joyId = t.identifier; const b = joy.getBoundingClientRect(); jx = b.left + b.width / 2; jy = b.top + b.height / 2; move(t); e.preventDefault(); Snd.start(); }, { passive: false });
   const move = (t) => { let dx = t.clientX - jx, dy = t.clientY - jy; const d = Math.hypot(dx, dy); if (d > R) { dx *= R / d; dy *= R / d; } knob.style.transform = `translate(${dx}px,${dy}px)`; touchMove.x = dx / R; touchMove.y = dy / R; if (d > R * 0.92 && S.mode === 'explore') keys.add('ShiftLeft'); else if (!runHeld) keys.delete('ShiftLeft'); };
   let runHeld = false;
@@ -4973,7 +4975,7 @@ if (MOBILE) { S.journal = false; S.help = false; }
 // on iPhone / iPad there is no keyboard: rewrite key hints into the on-screen button names
 const TOUCH_TX = [
   [/\[E\]\s+(đứng dậy|cuộn dây về|cầm đèn đứng dậy|cất cần)/g, '[Xong] $1'], [/\[E\]\s*/g, ''], [/\[R\]/g, '[Chơi lại]'], [/\[Space\]/g, '[Giữ / Bấm]'],
-  [/[Nn]hấn E trước cửa/g, 'Chạm nút Tương tác trước cửa'], [/[Nn]hấn E/g, 'chạm nút Tương tác'], [/\(E\)/g, '(nút Tương tác)'],
+  [/Nhấn E/g, 'Chạm nút Tương tác'], [/nhấn E/g, 'chạm nút Tương tác'], [/\(E\)/g, '(nút Tương tác)'],
   [/\(G để bật\/tắt\)/g, '(nút Chỉ dẫn để bật/tắt)'], [/nhấn G để bật/g, 'chạm nút Chỉ dẫn để bật'],
   [/Q\/E đi vòng quanh/g, 'nút Đi vòng để xoay quanh'], [/A\/D ngắm/g, '◀ ▶ ngắm'], [/A\/D giữ thăng bằng/g, '◀ ▶ giữ thăng bằng'],
   [/[Gg]iữ SPACE/g, 'Giữ nút Giữ / Bấm'], [/[Bb]ấm SPACE/g, 'Bấm nút Giữ / Bấm'], [/SPACE/g, 'nút Giữ / Bấm'], [/\s*·\s*Esc thoát/g, ''],
