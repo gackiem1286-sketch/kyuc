@@ -4242,7 +4242,7 @@ function solveLeg(leg, R, fz, fy, footPitch, hipPitch) {
 const toysOut = () => !P.pose && !ACT.busy && !ACT.held && !ACT.on && (S.mode === 'explore' || S.mode === 'cutscene' || S.mode === 'transition' || S.mode === 'title');
 const HQ = new T.Quaternion(), HQ2 = new T.Quaternion(), HE = new T.Euler();
 function holdToys() {
-  const u = kid.userData, on = P.child && toysOut(); u.gripW.visible = on && S.world !== 'school'; u.gripS.visible = on && pr.lantern !== null; if (!u.gripW.visible && !u.gripS.visible) return;
+  const u = kid.userData, on = P.child && S.world !== 'school' && toysOut(); u.gripW.visible = on; u.gripS.visible = on && pr.lantern !== null; if (!u.gripW.visible && !u.gripS.visible) return;
   model.updateMatrixWorld(true);
   const up = (o, tilt, roll) => { o.parent.getWorldQuaternion(HQ).invert(); model.getWorldQuaternion(HQ2); o.quaternion.copy(HQ).multiply(HQ2).multiply(new T.Quaternion().setFromEuler(HE.set(tilt, 0, roll))); };
   up(u.gripW, 0.16 + Math.sin(S.t * 1.3) * 0.03, -0.08);                      // pinwheel: upright, a little forward
@@ -4316,7 +4316,7 @@ function animate(dt) {
     const opp = arm.s < 0 ? -zl : zl; // left arm follows right leg
     const swing = opp * lerp(0.38, 0.85, g) * move;
     const idleSway = (1 - move) * Math.sin(S.t * 1.2 + arm.s) * 0.025;
-    const held = P.child && toysOut() && (arm.s > 0 ? S.world !== 'school' : pr.lantern !== null) ? 1 : 0;
+    const held = P.child && S.world !== 'school' && toysOut() && (arm.s > 0 || pr.lantern !== null) ? 1 : 0;
     if (held) { arm.sh.rotation.set(-0.38 - swing * 0.22 + idleSway - AN.air * 0.25, 0, arm.s * 0.1); arm.el.rotation.set(-1.12 - Math.abs(swing) * 0.12, 0, 0); }      // forearm forward, toy in the fist
     else {
     arm.sh.rotation.set(-swing + idleSway - AN.air * 0.45 * (arm.s > 0 ? 1.2 : 0.7) + AN.land * 0.3, 0, arm.s * (0.07 + 0.08 * g + AN.air * 0.35 + (P.child ? 0.05 : 0)));
@@ -5894,18 +5894,27 @@ const LIFE = (() => {
   const solid = (x, z, r) => (r > 0.5 && PEOPLE.block(x, z, r)) || S.cols.some((c) => c.max.y > 0.35 && x > c.min.x - r && x < c.max.x + r && z > c.min.z - r && z < c.max.z + r);
   const onLand = (x, z) => landMin(x, z) < -1.6 && ditchS(x, z) > 3;
   const inPond = (x, z) => Math.hypot(x - POND.x, z - POND.z) < POND_R - 1.6 && x > 35.2;
-  const onRiver = (x, z) => { const d = islandD(x, z); return d > 1.5 && d < 9; };
+  // ducks swim round the boats, not through them
+  const nearBoat = (x, z, px, pz, yaw, L) => { const sx = Math.sin(yaw), sz = Math.cos(yaw), dx = x - px, dz = z - pz, t = clamp(dx * sx + dz * sz, -L, L); return Math.hypot(dx - sx * t, dz - sz * t) < (L > 3.5 ? 1.5 : 1.0); };
+  const onRiver = (x, z) => { const d = islandD(x, z); if (!(d > 1.5 && d < 9)) return false; if (boats) for (let k = 0; k < 3; k++) for (const o of boats.list[k]) if (o.p && nearBoat(x, z, o.p.x, o.p.z, o.yaw, k === 2 ? 4.3 : 3)) return false; for (const o of ACT.boats) if (nearBoat(x, z, o.x, o.z, o.yaw, 2.6)) return false; return true; };
   let L = [], boats = null, near = 0;
   function add(a, x, z, o = {}) { Object.assign(a, { pos: V3(x, 0, z), home: V3(x, 0, z), yaw: Math.random() * TAU, sp: 0, ph: Math.random() * 6, t: Math.random() * 3, state: 'idle', ok: onLand, R: 9, seed: Math.random() * 9 }, o); L.push(a); return a; }
 
   // ----- boats -----
-  function boatGeo(type) {
-    return geo('boat' + type, (b) => {
+  function boatGeo(type, bare) {
+    return geo('boat' + type + (bare ? 'x' : ''), (b) => {
       const Ln = type === 2 ? 4.3 : type === 1 ? 2.5 : 3.1, Wd = type === 2 ? 1.05 : 0.62, H0 = type === 2 ? 0.7 : 0.46, n = 16, wd = C(['#5a4330', '#6b5038', '#4a3a2c'][type]), wl = C(['#8a6a48', '#97764f', '#77593c'][type]);
       const sec = (t, ins) => { const e = Math.pow(Math.abs(t), 2.6), w = Wd * Math.sqrt(Math.max(0, 1 - Math.pow(Math.abs(t), 3.2))) * (1 - ins * 0.1) + 0.03, rise = 0.5 * H0 * e, dp = H0 * (1 - 0.35 * e); return Array.from({ length: 11 }, (_, j) => { const u = j / 10 * 2 - 1, a = Math.abs(u); return V3(Math.sign(u) * w * Math.pow(a, 0.55), rise + dp * (Math.pow(a, 2.4) - 0.55) + ins * 0.05, t * Ln); }); };
       const T1 = Array.from({ length: n + 1 }, (_, i) => i / n * 2 - 1);
       b.use(MT.WOODZ).grid(T1.map((t) => sec(t, 0)), (i, j) => wd.clone().lerp(wl, Math.abs(j - 5) / 5 * 0.8), { down: true });
       b.grid(T1.map((t) => sec(t, 1)), wl.clone().multiplyScalar(0.6));
+      // plank floor above the waterline (the river surface used to show through the open hull) and closed stem and stern posts
+      { const yF = -0.06, half = (t) => { const e = Math.pow(Math.abs(t), 2.6), dp = H0 * (1 - 0.35 * e), q = (yF - 0.05 - 0.5 * H0 * e) / dp + 0.55; return q <= 0 ? 0 : (Wd * Math.sqrt(Math.max(0, 1 - Math.pow(Math.abs(t), 3.2))) * 0.9 + 0.03) * Math.pow(q, 0.55 / 2.4) * 1.03; };
+        let te = 0.99; while (half(te) <= 0.02 && te > 0.5) te -= 0.01; const nt = 24, np = type === 2 ? 9 : 6;
+        for (let j = 0; j < np; j++) { const c = wl.clone().multiplyScalar(0.62 + 0.3 * vnoise(j * 2.7, type * 5, 19)), u0 = j / np * 2 - 1 + 0.012, u1 = (j + 1) / np * 2 - 1 - 0.012; b.use(MT.WOODZ).grid(Array.from({ length: nt + 1 }, (_, i) => { const t = (i / nt * 2 - 1) * te, h = half(t); return [V3(u0 * h, yF, t * Ln), V3(u1 * h, yF, t * Ln)]; }), c); }
+        b.grid(Array.from({ length: nt + 1 }, (_, i) => { const t = (i / nt * 2 - 1) * te, h = half(t); return [V3(-h, yF - 0.012, t * Ln), V3(h, yF - 0.012, t * Ln)]; }), C('#2a1d13'));
+        for (const t of [-1, 1]) { const p = sec(t, 0); b.use(MT.WOODV).cyl(V3(0, p[5].y - 0.03, t * Ln), V3(0, p[0].y + 0.07, t * Ln * 1.012), 0.05, 0.06, wl, wd, 8); }
+        for (const t of [-0.8, -0.45, -0.12, 0.22, 0.55, 0.84]) { const p = sec(t, 1); b.use(MT.WOODX); for (let j = 1; j < 9; j++) b.cyl(p[j], p[j + 1], 0.016, 0.016, wd, wd, 4); } }
       for (const s of [0, 10]) for (let i = 0; i < n; i++) { const p = sec(T1[i], 0)[s], q = sec(T1[i + 1], 0)[s]; b.cyl(p, q, 0.035, 0.035, wl, wl, 6); }
       for (const t of [-0.62, -0.3, 0.05, 0.4, 0.68]) { const p = sec(t, 0); b.use(MT.WOODX).box(0, p[1].y - 0.03, t * Ln, p[9].x * 2, 0.04, 0.24, wl); }
       if (type !== 1) { // mui thuyền: woven arched cover
@@ -5916,9 +5925,9 @@ const LIFE = (() => {
         b.use(MT.WOODV); for (const z of [z0, (z0 + z1) / 2, z1]) { const p = arc(z, 1.03); for (let j = 0; j < 12; j++) b.cyl(p[j], p[j + 1], 0.024, 0.024, TRE, TRE_D, 5); }
         if (type === 2) for (const s of [-1, 1]) { const p = sec(0.86, 0)[s > 0 ? 8 : 2]; b.use(MT.GEN).blob(p.x + s * 0.03, p.y, p.z, 0.05, 0.12, 0.17, C('#f3ead8'), C('#f3ead8'), 1, 0); b.blob(p.x + s * 0.07, p.y, p.z + 0.02, 0.03, 0.06, 0.07, BLK, BLK, 1, 0); }   // mắt thuyền
       }
-      b.use(MT.WOODV); const o2 = V3(Wd * 0.9, 0.42, -Ln * 0.62); b.cyl(o2.clone().add(V3(-0.75, 0.7, 0.4)), o2.clone().add(V3(1.1, -0.85, -0.7)), 0.02, 0.028, wl, wl, 6); b.box(o2.x + 1.12, o2.y - 0.88, o2.z - 0.72, 0.08, 0.5, 0.17, wl, null, 0.6);
+      if (!bare) { b.use(MT.WOODV); const o2 = V3(Wd * 0.9, 0.42, -Ln * 0.62); b.cyl(o2.clone().add(V3(-0.75, 0.7, 0.4)), o2.clone().add(V3(1.1, -0.85, -0.7)), 0.02, 0.028, wl, wl, 6); b.box(o2.x + 1.12, o2.y - 0.88, o2.z - 0.72, 0.08, 0.5, 0.17, wl, null, 0.6); }
       // load: baskets, jars, a folded net
-      b.use(MT.STRAW); const bs = C('#a98a4e'); for (const [x, z, k] of type === 1 ? [[0.1, 0.5, 1], [-0.15, 1.1, 0.8], [0.12, -0.7, 0.9]] : [[0, Ln * 0.48, 1], [0.12, Ln * 0.6, 0.7]]) { b.cyl(V3(x, -0.02, z), V3(x, 0.24 * k, z), 0.24 * k, 0.17 * k, bs, bs.clone().multiplyScalar(0.7), 12); b.use(MT.GEN).blob(x, 0.24 * k, z, 0.2 * k, 0.09 * k, 0.2 * k, C(type === 1 ? '#b9c4c4' : '#7f9a3e'), C('#6b6a3e'), 3, 0.5); b.use(MT.STRAW); }
+      b.use(MT.STRAW); const bs = C('#a98a4e'); for (const [x, z, k] of bare ? [[0.12, 1.55, 0.7]] : type === 1 ? [[0.1, 0.5, 1], [-0.15, 1.1, 0.8], [0.12, -0.7, 0.9]] : [[0, Ln * 0.48, 1], [0.12, Ln * 0.6, 0.7]]) { b.cyl(V3(x, -0.06, z), V3(x, 0.24 * k, z), 0.24 * k, 0.17 * k, bs, bs.clone().multiplyScalar(0.7), 12); b.use(MT.GEN).blob(x, 0.24 * k, z, 0.2 * k, 0.09 * k, 0.2 * k, C(type === 1 ? '#b9c4c4' : '#7f9a3e'), C('#6b6a3e'), 3, 0.5); b.use(MT.STRAW); }
       b.use(MT.GEN);
     });
   }
@@ -5938,7 +5947,7 @@ const LIFE = (() => {
     const r = rng(4242), list = [[], [], []], men = [], lamps = [], b = new B(), hw = [];
     // bến sông: clusters of moored boats with bamboo jetties, plus stragglers all along the shore
     const spots = [];
-    const wharf = (cx, cz, dx, dz, n) => { const c = shore(cx, cz, dx, dz, 1), nn = outN(c), t = V3(-nn.z, 0, nn.x); hw.push([c, nn, t]); for (let i = 0; i < n; i++) { const o = (i - (n - 1) / 2) * 2.7 + (r() - 0.5) * 0.7; if (Math.abs(o) < 1.1) continue; const q = c.clone().addScaledVector(t, o), p = shore(q.x - nn.x * 12, q.z - nn.z * 12, nn.x, nn.z, 3.4 + r() * 1.8); spots.push([p, Math.atan2(-nn.x, -nn.z) + (r() - 0.5) * 0.45, r() < 0.42 ? 0 : r() < 0.6 ? 1 : 2]); } };
+    const wharf = (cx, cz, dx, dz, n) => { const c = shore(cx, cz, dx, dz, 1), nn = outN(c), t = V3(-nn.z, 0, nn.x); hw.push([c, nn, t]); for (let i = 0; i < n; i++) { let o = (i - (n - 1) / 2) * 2.7 + (r() - 0.5) * 0.7; if (Math.abs(o) < 1.1) continue; o += Math.sign(o) * 1.2; if (Math.abs(o + 5.6) < 1.75) continue; const q = c.clone().addScaledVector(t, o), p = shore(q.x - nn.x * 12, q.z - nn.z * 12, nn.x, nn.z, 3.4 + r() * 1.8); spots.push([p, Math.atan2(-nn.x, -nn.z) + (r() - 0.5) * 0.45, r() < 0.42 ? 0 : r() < 0.6 ? 1 : 2]); } };
     wharf(44, -50, 0.05, -1, 9); wharf(10, 40, 0.1, 1, 8); wharf(95, 0, 1, 0.02, 9); wharf(-85, 2, -1, 0, 7);
     for (let i = 0; i < (MOBILE ? 12 : 20); i++) { const a = r() * TAU, p = shore(10 + Math.cos(a) * 20, -10 + Math.sin(a) * 20, Math.cos(a), Math.sin(a), 2.6 + r() * 2.5), nn = outN(p); spots.push([p, Math.atan2(nn.z, -nn.x) + (r() < 0.5 ? Math.PI : 0) + (r() - 0.5) * 0.3, r() < 0.5 ? 1 : r() < 0.7 ? 0 : 2]); }
     for (const [p, yaw, ty] of spots) list[ty].push({ p, yaw, s: r() * 9, k: 0.92 + r() * 0.18 });
@@ -5971,7 +5980,7 @@ const LIFE = (() => {
     const q = boats, m = new T.Matrix4(), rot = new T.Quaternion(), e = new T.Euler(), sc = V3(), lp = q.lp.geometry.attributes.position; let li = 0;
     q.list.forEach((l, ti) => { l.forEach((o, i) => {
       if (o.mv) { o.u = (o.u + o.dir * o.v * dt / 5.2 + 120) % 120; const a = Math.floor(o.u), f = o.u - a, A = q.loop[a], Bp = q.loop[(a + 1) % 120], dx = Bp.x - A.x, dz = Bp.z - A.z, il = 1 / Math.hypot(dx, dz); o.p.set(lerp(A.x, Bp.x, f) + dz * il * -o.off, 0, lerp(A.z, Bp.z, f) + dx * il * o.off); let w = Math.atan2(dx, dz) + (o.dir < 0 ? Math.PI : 0) - o.yaw; w = Math.atan2(Math.sin(w), Math.cos(w)); o.yaw += w * Math.min(1, dt * 1.5); }
-      const t = S.t + o.s; e.set(Math.sin(t * 0.9) * 0.018, o.yaw + Math.sin(t * 0.3) * 0.03, Math.sin(t * 1.25) * 0.035, 'YXZ'); rot.setFromEuler(e); o.p.y = -0.1 + Math.sin(t * 1.1) * 0.03;
+      const t = S.t + o.s; e.set(Math.sin(t * 0.9) * 0.018, o.yaw + Math.sin(t * 0.3) * 0.03, Math.sin(t * 1.25) * 0.035, 'YXZ'); rot.setFromEuler(e); o.p.y = -0.045 + Math.sin(t * 1.1) * 0.022;
       m.compose(o.p, rot, sc.setScalar(o.k)); q.ims[ti].setMatrixAt(i, m); lp.setXYZ(li++, o.p.x + Math.sin(o.yaw) * 1.1, 1.15, o.p.z + Math.cos(o.yaw) * 1.1);
     }); q.ims[ti].instanceMatrix.needsUpdate = true; });
     q.men.forEach((o, i) => { const t = S.t * 1.7 + o.s; e.set(0.16 + Math.sin(t) * 0.14, o.yaw - 0.25, 0, 'YXZ'); rot.setFromEuler(e); m.compose(V3(o.p.x - Math.sin(o.yaw) * 1.9, o.p.y + 0.02, o.p.z - Math.cos(o.yaw) * 1.9), rot, sc.setScalar(1)); q.mim.setMatrixAt(i, m); });
@@ -6037,7 +6046,7 @@ const LIFE = (() => {
       a.sp += (want - a.sp) * Math.min(1, dt * (a.type === 'bov' ? 2 : 7));
       if (a.sp > 0.01) {
         const nx = a.pos.x + Math.sin(a.yaw) * a.sp * dt, nz = a.pos.z + Math.cos(a.yaw) * a.sp * dt;
-        if ((a.follow && a.follow.ok !== a.ok) || a.ok(nx, nz)) { if (!solid(nx, nz, a.r * 0.7)) { a.pos.x = nx; a.pos.z = nz; } else { a.yaw += dt * 2.2; if (Math.random() < dt) a.t = 0; } } else { a.state = 'idle'; a.t = 0.2; a.sp = 0; a.yaw += 0.6; }
+        if ((a.follow && a.follow.ok !== a.ok) || a.ok(nx, nz) || !a.ok(a.pos.x, a.pos.z)) { if (a.water != null || !solid(nx, nz, a.r * 0.7)) { a.pos.x = nx; a.pos.z = nz; } else { a.yaw += dt * 2.2; if (Math.random() < dt) a.t = 0; } } else { a.state = 'idle'; a.t = 0.2; a.sp = 0; a.yaw += 0.6; }
       }
       // big animals are solid
       if (a.type === 'bov' && dp < a.r + 0.35 && dp > 0.01 && S.mode === 'explore') { const k = (a.r + 0.35 - dp) / dp; P.pos.x += (P.pos.x - a.pos.x) * k; P.pos.z += (P.pos.z - a.pos.z) * k; }
@@ -6070,7 +6079,7 @@ const LIFE = (() => {
     }
     for (const q of smoke) { q.u = (q.u + dt * 0.055) % 1; const u = q.u, h = q.h; q.s.position.set(h.cx + h.len * 0.3 + u * u * 3.4 + Math.sin(u * 9 + h.cx) * 0.25, h.top + 0.25 + u * 5.2, h.cz - 0.4 + u * 1.1); q.s.scale.setScalar(0.5 + u * 2.6); q.s.material.opacity = 0.17 * smooth(0, 0.12, u) * (1 - smooth(0.45, 1, u)) * lerp(1, 0.35, S.night); }
   }
-  return { build, update, bird, BIRD, boatMesh: () => { const m = new T.Mesh(boatGeo(1), LM2); m.castShadow = m.receiveShadow = true; return m; }, get list() { return L; }, get boats() { return boats; } };
+  return { build, update, bird, BIRD, boatMesh: () => { const m = new T.Mesh(boatGeo(1, true), LM2); m.castShadow = m.receiveShadow = true; return m; }, get list() { return L; }, get boats() { return boats; } };
 })();
 // ---------- tương tác tự do: cưỡi trâu bò, đạp xe, chèo thuyền, ôm gà, bắt chuyện / rủ đi cùng / làm cùng với từng người ----------
 const ACT = (() => {
@@ -6089,7 +6098,7 @@ const ACT = (() => {
     lastW = W; V = SY = held = foc = null; F = []; bikes = []; boats = []; wave = bow = 0; five = null;
     const spots = S.world === 'school' ? [[LANE.x0, LANE.z, Math.PI / 2], [18.9, 2.6, 1.6], [-3.4, 17.6, 0.2]] : [];
     for (const [x, z, yaw] of spots) { const g = K.prop(W, 'xedap', bikeG, x, S.ground(x, z), z); g.rotation.set(0, yaw, 0.12); bikes.push({ type: 'bike', g, x, z, yaw }); }
-    if (S.world === 'country') for (const [x, z, dx, dz, o] of [[44, -50, 0.05, -1, 5.6], [10, 40, 0.1, 1, -5.6], [95, 0, 1, 0.02, 5.6]]) { let t = 0; const px = x - dz * o, pz = z + dx * o; for (let i = 0; i < 400; i++) { const d = islandD(px + dx * t, pz + dz * t); if (d >= 1.4) break; t += Math.max(0.1, (1.4 - d) * 0.5); }
+    if (S.world === 'country') for (const [x, z, dx, dz, o] of [[44, -50, 0.05, -1, -5.6], [10, 40, 0.1, 1, -5.6], [95, 0, 1, 0.02, -5.6]]) { let t = 0; const px = x - dz * o, pz = z + dx * o; for (let i = 0; i < 400; i++) { const d = islandD(px + dx * t, pz + dz * t); if (d >= 1.4) break; t += Math.max(0.1, (1.4 - d) * 0.5); }
       const m = LIFE.boatMesh(); W.add(m); const oar = K.prop(m, 'oar', oarG, 0.55, 0.75, -1.35); oar.rotation.z = 0.5; boats.push({ type: 'boat', g: m, oar, x: px + dx * t, z: pz + dz * t, yaw: Math.atan2(dx, dz), ph: 0 }); }
   }
 
@@ -6145,7 +6154,7 @@ const ACT = (() => {
     const sx = Math.sin(P.facing), sz = Math.cos(P.facing), nx = P.pos.x + sx * v.sp * dt, nz = P.pos.z + sz * v.sp * dt;
     if (v.type === 'boat') {
       const id = islandD(nx, nz); if (id > 0.6 && id < FARBANK - 3) { P.pos.x = nx; P.pos.z = nz; } else { const id0 = islandD(P.pos.x, P.pos.z); if (id0 <= 0.6 ? id > id0 : id0 >= FARBANK - 3 ? id < id0 : false) { P.pos.x = nx; P.pos.z = nz; } else v.sp *= 0.5; }
-      P.pos.y = -0.12 + Math.sin(S.t * 1.2) * 0.03; o.x = P.pos.x; o.z = P.pos.z; o.yaw = P.facing; o.ph += dt * (0.6 + v.sp * 1.5) * (m > 0.12 ? 1 : 0.25); if (m > 0.12 && Math.floor(o.ph / TAU) !== o.k0) { o.k0 = Math.floor(o.ph / TAU); if (Math.random() < 0.6) Snd.sfx('splash'); }
+      P.pos.y = -0.05 + Math.sin(S.t * 1.2) * 0.02; o.x = P.pos.x; o.z = P.pos.z; o.yaw = P.facing; o.ph += dt * (0.6 + v.sp * 1.5) * (m > 0.12 ? 1 : 0.25); if (m > 0.12 && Math.floor(o.ph / TAU) !== o.k0) { o.k0 = Math.floor(o.ph / TAU); if (Math.random() < 0.6) Snd.sfx('splash'); }
     } else {
       const ok = (x, z) => !S.limit || S.limit(x, z); tmp.set(ok(nx, nz) ? nx : P.pos.x, v.y, ok(nx, nz) ? nz : P.pos.z);
       const rs = (f) => { const ax = tmp.x + sx * f, az = tmp.z + sz * f; tv.set(ax, v.y - 0.1, az); const q = V3(); resolve(tv, q); tmp.x += tv.x - ax; tmp.z += tv.z - az; return tv.y; };
@@ -6319,7 +6328,7 @@ const ACT = (() => {
     if (five) { five.t -= dt; five.n.five = five.t > 0; if (!five.hit && five.t < 0.6) { five.hit = true; Snd.sfx('clapp'); } if (five.t <= 0) five = null; }
     if (held) { const a = held, sx = Math.sin(P.facing), sz = Math.cos(P.facing), up = 0.62 - (a.kind === 'con' ? -0.04 : 0.08); a.g.visible = true; a.g.position.set(P.pos.x + sx * 0.27, P.pos.y + up + AN.hipY * 0.02, P.pos.z + sz * 0.27); a.g.rotation.y = P.facing + 0.9; a.pos.set(P.pos.x, 0, P.pos.z); a.legs[0].visible = a.legs[1].visible = false; a.head.rotation.set(Math.sin(S.t * 5) * 0.1, Math.sin(S.t * 1.6) * 0.7, 0); if (Math.random() < dt * 0.15) Snd.sfx(a.duck ? 'quack' : 'cluck'); }
     for (const b of bikes) { const r = V && V.o === b; b.g.position.set(b.x, r ? P.pos.y : S.ground(b.x, b.z), b.z); b.g.rotation.y = b.yaw; if (r) b.g.rotation.z = V.lean || 0; }
-    for (const b of boats) { const r = V && V.o === b, t = S.t + b.x; b.g.position.set(b.x, r ? P.pos.y : -0.12 + Math.sin(t * 1.1) * 0.03, b.z); b.g.rotation.set(Math.sin(t * 0.9) * 0.015, b.yaw, Math.sin(t * 1.2) * 0.03, 'YXZ'); if (r) { const c = Math.sin(b.ph), d = Math.cos(b.ph); b.oar.position.set(0.5, 0.85 + 0.12 * Math.max(0, d), -1.2); b.oar.rotation.set(0.75 * c, 0, 0.42 - 0.12 * Math.max(0, d)); } }
+    for (const b of boats) { const r = V && V.o === b, t = S.t + b.x; b.g.position.set(b.x, r ? P.pos.y : -0.05 + Math.sin(t * 1.1) * 0.02, b.z); b.g.rotation.set(Math.sin(t * 0.9) * 0.015, b.yaw, Math.sin(t * 1.2) * 0.03, 'YXZ'); if (r) { const c = Math.sin(b.ph), d = Math.cos(b.ph); b.oar.position.set(0.5, 0.85 + 0.12 * Math.max(0, d), -1.2); b.oar.rotation.set(0.75 * c, 0, 0.42 - 0.12 * Math.max(0, d)); } }
   }
   return { learnBike, move, interact, pose, update, dismount, get on() { return !!V; }, get busy() { return !!(V || SY); }, get V() { return V; }, get F() { return F; }, get SY() { return SY; }, get held() { return held; }, get focus() { return foc; }, get bikes() { return bikes; }, get boats() { return boats; }, open, mount };
 })();
@@ -7058,7 +7067,7 @@ function tick(raw, skipDraw) {
 }
 requestAnimationFrame(frame);
 $('loading').style.display = 'none';
-window.__dbg = { ACT, getMG: () => MG, endMG: endGame, tick, renderer, HOUSES, PEOPLE, LIFE: typeof LIFE === 'undefined' ? null : LIFE, QUAL, Post, S, P, buildCountry, buildVillage, startGame, startTransition, pr, camera, CAMB, scene, GRASS, nearDike, riceFree };
+window.__dbg = { ACT, kidGrips: () => [kid.userData.gripW.visible, kid.userData.gripS.visible], getMG: () => MG, endMG: endGame, tick, renderer, HOUSES, PEOPLE, LIFE: typeof LIFE === 'undefined' ? null : LIFE, QUAL, Post, S, P, buildCountry, buildVillage, startGame, startTransition, pr, camera, CAMB, scene, GRASS, nearDike, riceFree };
 // Phần 6: đêm trăng, phim cắt cảnh và những tình tiết ký ức:
 // con Vàng đuổi, ma giả gốc đa, bọn trẻ xóm bên lùa, bắt đom đóm, mèo hoang, radio cũ.
 const STORY = (() => {
