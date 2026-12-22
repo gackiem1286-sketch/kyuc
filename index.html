@@ -69,6 +69,7 @@ body.cine .say{opacity:0!important}
 #dlg{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom));width:min(720px,94vw);box-sizing:border-box;padding:16px 18px;border-radius:16px;background:rgba(250,243,224,.96);color:#3a2a1c;box-shadow:0 8px 30px rgba(0,0,0,.35);z-index:7;font-family:"Be Vietnam Pro",sans-serif}
 #dlgWho{font-weight:700;font-size:14px;color:#a5322a;margin-bottom:4px}#dlgText{white-space:pre-line;max-height:44vh;overflow-y:auto;font-size:17px;line-height:1.5;margin-bottom:12px}
 #dlgOpts{display:flex;flex-direction:column;gap:8px}#dlgOpts button{font:500 16px/1.35 "Be Vietnam Pro",sans-serif;text-align:left;min-height:46px;padding:9px 14px;border-radius:12px;border:1px solid #cdb68a;background:#fffaf0;color:#3a2a1c;cursor:pointer;display:flex;align-items:center;gap:10px}
+#setGrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}#setGrid button{font-size:15px!important;background:#f3e6c6!important;justify-content:center;text-align:center!important}#setGrid button:last-child{grid-column:1/3}#dlgOpts .go{background:#ffdf96!important;font-weight:700!important}
 #dlgOpts.two{display:grid;grid-template-columns:1fr 1fr}#dlgOpts.two button{font-size:15px;padding:8px 10px;gap:8px}
 #dlgOpts button:hover,#dlgOpts button:active{background:#ffe9b8}#dlgOpts button:focus-visible{outline:3px solid #a5322a}#dlgOpts b{flex:none;width:26px;height:26px;line-height:26px;border-radius:50%;background:#a5322a;color:#fff;text-align:center;font-size:14px}
 body[data-mode^="game talk"] #tGame{display:none!important}
@@ -95,7 +96,7 @@ body[data-style=film] #obj,body[data-style=film] #mem,body[data-style=film] #jou
 </style>
 <div id="hud" style="display:none">
   <div id="obj" class="ov pn"></div>
-  <div id="side"><div id="mem" class="ov"></div><button id="dMenu" class="menuBtn pn">☰ Menu (Esc)</button><button id="qBtn" class="pn">Đồ hoạ: Cao</button><div id="journal" class="ov pn"></div></div>
+  <div id="side"><div id="mem" class="ov"></div><button id="dMenu" class="menuBtn pn">☰ Menu (Esc)</button><button id="qBtn" class="pn" hidden>Đồ hoạ: Cao</button><div id="journal" class="ov pn"></div></div>
   <div id="help" class="ov">WASD di chuyển · Shift (giữ) chạy · R luôn chạy · Space nhảy · E tương tác · F cưỡi / lên xe / bắt chuyện · Chuột để nhìn · Lăn chuột: gần/xa
 G chỉ dẫn · J nhật ký · V đổi phong cách · Q chất lượng đồ hoạ · M tắt tiếng · T giọng đọc · H ẩn trợ giúp · Esc menu</div>
 </div>
@@ -138,8 +139,8 @@ body.touch #promptText{font-size:14px;padding:7px 14px}
 body.touch #qBtn{font-size:11.5px;padding:5px 10px}
 @media (max-width:700px){
  #obj{font-size:13px;max-width:calc(100vw - 132px);left:10px;top:calc(10px + env(safe-area-inset-top))}
- body.touch #side{top:calc(214px + env(safe-area-inset-top))}
- #side{top:auto;bottom:auto;top:calc(214px + env(safe-area-inset-top));right:12px}
+ body.touch #side{top:calc(96px + env(safe-area-inset-top))}
+ #side{top:auto;bottom:auto;top:calc(96px + env(safe-area-inset-top));right:12px}
  #mem{font-size:14px}#journal{font-size:12.5px}
  #toast{top:30%}#toastText{font-size:15px}
  #miniText{font-size:13.5px}.bar span{width:84px;font-size:12.5px}.bar i{width:min(200px,50vw)}
@@ -156,7 +157,7 @@ body.touch #qBtn{font-size:11.5px;padding:5px 10px}
     <button id="tRun" data-k="KeyR">Luôn chạy</button>
     <button id="tJump" data-k="Space" class="big">Nhảy</button>
   </div>
-  <div id="tTop"><button class="menuBtn">☰ Menu</button><button id="tJournal">Nhiệm vụ</button><button data-k="KeyG">Chỉ dẫn</button><button data-k="KeyV">Phong cách</button><span style="display:flex;gap:6px"><button id="tVoice">Giọng: Bật</button><button id="tSound">Nhạc: Bật</button></span></div>
+  <div id="tTop"><button class="menuBtn">☰ Menu</button><button id="tJournal">Nhiệm vụ</button><span hidden><button id="tVoice">Giọng: Bật</button><button id="tSound">Nhạc: Bật</button></span></div>
   <div id="tGame">
     <div id="gUtil">
       <button class="g all" data-k="KeyR">↻ Chơi lại</button>
@@ -6676,7 +6677,7 @@ if (MOBILE) { S.journal = false; S.help = false; }
 const TOUCH_TX = [
   [/\[E\]\s+(đứng dậy|cuộn dây về|cầm đèn đứng dậy|cất cần)/g, '[Xong] $1'], [/\[E\]\s*/g, ''], [/\[F\]\s*/g, ''], [/\[R\]/g, '[Chơi lại]'], [/\[Space\]/g, '[Giữ / Bấm]'],
   [/Nhấn E/g, 'Chạm nút Tương tác'], [/nhấn E/g, 'chạm nút Tương tác'], [/\(E\)/g, '(nút Tương tác)'],
-  [/\(G để bật\/tắt\)/g, '(nút Chỉ dẫn để bật/tắt)'], [/nhấn G để bật/g, 'chạm nút Chỉ dẫn để bật'],
+  [/\(G để bật\/tắt\)/g, '(bật/tắt trong Menu)'], [/nhấn G để bật/g, 'bật trong Menu'],
   [/Q\/E đi vòng quanh/g, 'Đi vòng để xoay quanh'], [/A\/D ngắm/g, 'Trái / Phải để ngắm'], [/A\/D giữ thăng bằng/g, 'Trái / Phải giữ thăng bằng'],
   [/[Gg]iữ SPACE/g, 'Giữ nút Giữ / Bấm'], [/[Bb]ấm SPACE/g, 'Bấm nút Giữ / Bấm'], [/SPACE/g, 'nút Giữ / Bấm'], [/\s*·\s*Esc thoát/g, ''],
 ];
@@ -7152,7 +7153,16 @@ function toTitle() {
 }
 function openMenu() {
   if (S.mode !== 'explore') return; const b = BACK[S.world], L = [['Tiếp tục chơi', null]]; if (b) L.push([`Quay lại ${b[2]}`, goBack]); L.push(['Thoát ra màn hình đầu', toTitle]);
-  choose('Menu', 'Trò chơi tự lưu lại. Lần sau bấm “Tiếp tục” để chơi tiếp từ đây.', L);
+  choose('Menu', '', L);
+  // settings change in place and the menu stays open
+  const draw = () => {
+    const el = $('dlgOpts'); el.className = ''; el.innerHTML = ''; $('dlgText').textContent = 'Trò chơi tự lưu lại. Lần sau bấm “Tiếp tục” để chơi tiếp từ đây.';
+    const add = (box, t, f, cls) => { const e = document.createElement('button'); e.textContent = t; if (cls) e.className = cls; e.onclick = (ev) => { ev.stopPropagation(); f(); }; box.appendChild(e); }, leave = (f) => () => { endGame(); if (f) f(); };
+    add(el, L[0][0], leave(null), 'go'); const set = document.createElement('div'); set.id = 'setGrid'; el.appendChild(set);
+    for (const [t, f] of [[`Chỉ dẫn: ${S.guide ? 'Bật' : 'Tắt'}`, () => { S.guide = !S.guide; }], [$('tVoice').textContent, voiceBtn], [$('tSound').textContent, soundBtn], [$('qBtn').textContent, () => QUAL.cycle()], [`Phong cách: ${Post.name}`, () => Post.cycle()]]) add(set, t, () => { f(); toastT = 0; draw(); });
+    for (const q of L.slice(1)) add(el, q[0], leave(q[1]));
+  };
+  draw(); MG.update = () => {};
 }
 document.querySelectorAll('.menuBtn').forEach((b) => { b.onclick = (e) => { e.stopPropagation(); openMenu(); }; });
 $('xBtn').onclick = (e) => { e.stopPropagation(); if (S.mode === 'game') endGame(); };
