@@ -4337,7 +4337,7 @@ function spawnMemory(id, p) {
   S.inter.push({ kind: 'memory', id, p, r: 1.8, obj: g });
 }
 
-// ---------- shared backdrop: rolling green hills, ochre mountains, far trees ----------
+// ---------- shared backdrop: hazy ranges, limestone karst, rolling hills, bamboo groves and palms ----------
 function mountainRing(b, rIn, rOut, hMin, hMax, seed, low, high, foot) {
   const segs = 160, rings = 6, grid = [];
   for (let i = 0; i <= segs; i++) {
@@ -4356,17 +4356,59 @@ function mountainRing(b, rIn, rOut, hMin, hMax, seed, low, high, foot) {
     b.tri(a, c, bb, colAt(a)); b.tri(a, d, c, colAt(c));
   }
 }
-const backdrop = (() => {
-  const b = new B();
-  mountainRing(b, 380, 620, 70, 210, 31, C('#a8875e'), C('#d19366'), C('#788352'));
-  mountainRing(b, 210, 330, 18, 70, 47, C('#6e9c3c'), C('#a0bf55'), C('#5f8a35'));
-  const r = rng(808);
-  for (let i = 0; i < 140; i++) {
-    const a = r() * TAU, d = 165 + r() * 40, x = Math.cos(a) * d, z = Math.sin(a) * d;
-    if (r() < 0.45) { const h = 12 + r() * 10; b.cyl(V3(x, -0.5, z), V3(x, h, z), 0, 2 + r(), C('#2c5230'), C('#5a8a3a'), 8); }
-    else { const s = 5 + r() * 4; b.blob(x, s * 1.1, z, s * 1.2, s, s * 1.2, C('#8fbf4f'), C('#2f5c30'), i, 0.3); }
+// limestone karst towers (núi đá vôi): many steep rounded peaks with soft saddles between them
+function karstRing(b, rIn, rOut, hMin, hMax, seed, foot, low, high) {
+  const segs = 300, rings = 9, grid = [];
+  for (let i = 0; i <= segs; i++) {
+    const a = i / segs * TAU;
+    const n1 = vnoise(a * 14, 0.5, seed), n2 = vnoise(a * 34, 3, seed + 1), n3 = vnoise(a * 4, 9, seed + 2);
+    const tower = Math.pow(n1, 2.2) * 0.75 + Math.pow(n2, 3) * 0.35, h = hMin + (hMax - hMin) * clamp(tower * (0.55 + 0.7 * n3), 0, 1);
+    const pk = 0.3 + 0.4 * vnoise(a * 11, 5, seed + 3), col = [];
+    for (let j = 0; j <= rings; j++) {
+      const t = j / rings, r = rIn + (rOut - rIn) * t;
+      const prof = t < pk ? Math.pow(Math.sin(t / pk * Math.PI / 2), 0.45) : Math.pow(Math.max(Math.sin((1 - t) / (1 - pk) * Math.PI / 2), 0), 0.45);
+      col.push(V3(Math.cos(a) * r, h * prof - 3, Math.sin(a) * r));
+    }
+    grid.push(col);
   }
-  const m = b.mesh(MAT.v2, false); smoothNormals(m.geometry); m.receiveShadow = false; scene.add(m); return m;
+  const colAt = (v) => { const k = clamp((v.y + 3) / hMax, 0, 1); return k < 0.18 ? foot.clone().lerp(low, k / 0.18) : low.clone().lerp(high, Math.pow((k - 0.18) / 0.82, 0.8)); };
+  for (let i = 0; i < segs; i++) for (let j = 0; j < rings; j++) {
+    const p = grid[i][j], q = grid[i + 1][j], c = grid[i + 1][j + 1], d = grid[i][j + 1];
+    b.tri(p, c, q, colAt(p)); b.tri(p, d, c, colAt(c));
+  }
+}
+// far silhouette of a bamboo grove (lũy tre): leaning culms crowned with arching, feathery plumes
+function bambooGrove(b, s, x, z, r, scale = 1) {
+  const n = 6 + Math.floor(r() * 4);
+  for (let i = 0; i < n; i++) {
+    const a = r() * TAU, lean = 0.12 + r() * 0.3, H = (9 + r() * 6) * scale, bx = x + Math.cos(a) * r() * 1.5, bz = z + Math.sin(a) * r() * 1.5;
+    const top = V3(bx + Math.cos(a) * H * lean, H, bz + Math.sin(a) * H * lean);
+    b.use(MT.GEN).cyl(V3(bx, -0.3, bz), top, 0.08 * scale, 0.12 * scale, C('#7f8f45'), C('#5f7334'), 4);
+    for (let k = 0; k < 3; k++) frond(s, top.clone().add(V3(0, -k * 1.4 * scale, 0)), a + (r() - 0.5) * 1.2, 0.35 - k * 0.25, (5 + r() * 2.5) * scale, 0.85, 1.4 * scale, C('#3d5f26'), C('#7d9c3e'), r);
+  }
+}
+function farPalm(b, s, x, z, r) {
+  const H = 9 + r() * 6, la = r() * TAU, lean = 1 + r() * 2;
+  const top = V3(x + Math.cos(la) * lean, H, z + Math.sin(la) * lean);
+  b.use(MT.GEN).cyl(V3(x, -0.3, z), top, 0.16, 0.24, C('#6f6150'), C('#5d5142'), 4);
+  for (let i = 0; i < 9; i++) frond(s, top, i * 0.7 + r() * 0.4, -0.2 + r() * 0.6, 4 + r(), 0.6, 1.1, C('#3b6224'), C('#6f973a'), r);
+}
+const backdrop = (() => {
+  const b = new B(), s = new B();
+  // three depth layers fading into the summer haze: far blue ranges, limestone karst, near rolling hills
+  mountainRing(b, 470, 640, 90, 230, 31, C('#7d93ad'), C('#a7b9cc'), C('#6c8299'));
+  karstRing(b, 300, 420, 25, 120, 57, C('#4c6b50'), C('#5f7f62'), C('#8aa38a'));
+  mountainRing(b, 215, 300, 10, 38, 47, C('#5f8f3c'), C('#86ab52'), C('#557f33'));
+  const r = rng(808);
+  for (let i = 0; i < 120; i++) {
+    const a = r() * TAU, d = 160 + r() * 45, x = Math.cos(a) * d, z = Math.sin(a) * d, k = r();
+    if (k < 0.45) bambooGrove(b, s, x, z, r, 1 + r() * 0.4);
+    else if (k < 0.75) farPalm(b, s, x, z, r);
+    else { const sz = 4 + r() * 3; b.use(MT.GEN).blob(x, sz * 0.9, z, sz * 1.3, sz * 0.8, sz * 1.3, C('#86b24c'), C('#2f5a2e'), i, 0.45); }   // low village trees
+  }
+  const m = b.mesh(MAT.v2, false); smoothNormals(m.geometry); m.receiveShadow = false;
+  const fol = s.mesh(MAT.v2, false); fol.receiveShadow = false; m.add(fol);
+  scene.add(m); return m;
 })();
 // fix winding-independent lighting for the backdrop
 backdrop.material = realify(new T.MeshStandardMaterial({ vertexColors: true, roughness: 1, side: T.DoubleSide }), { bump: 0, ao: 0, big: 0.6 });
