@@ -23,7 +23,7 @@ html,body{margin:0;height:100%;overflow:hidden;touch-action:none;-webkit-user-se
 <div id="loading" class="ov" style="inset:0;display:grid;place-items:center;font-size:20px">Đang tải cánh cửa ký ức…</div>
 
 <style>
-#title{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:14px;text-align:center;background:linear-gradient(transparent 40%,rgba(10,20,25,.35));padding:16px}
+#title{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:14px;text-align:center;background:linear-gradient(rgba(10,18,24,.42),rgba(10,18,24,.55));padding:16px}
 #title h1{margin:0;font-size:clamp(38px,7vw,74px);line-height:1.05;font-weight:700;letter-spacing:.01em;text-shadow:0 3px 14px rgba(0,0,0,.35)}
 #title p{margin:0 0 18px;font-size:clamp(16px,2.4vw,22px);opacity:.9;text-shadow:0 2px 8px rgba(0,0,0,.4)}
 #title button{font:600 18px "Be Vietnam Pro",sans-serif;min-height:48px;padding:10px 26px;border-radius:999px;border:0;cursor:pointer;background:var(--gold);color:#3b2a14;box-shadow:0 6px 20px rgba(0,0,0,.25)}
@@ -48,7 +48,8 @@ html,body{margin:0;height:100%;overflow:hidden;touch-action:none;-webkit-user-se
 #obj{left:14px;top:14px;max-width:min(580px,60vw);font-size:17px}
 #side{position:fixed;right:14px;top:14px;display:flex;flex-direction:column;align-items:flex-end;gap:6px}
 #mem{font-size:18px;position:static}
-#qBtn{pointer-events:auto;font:500 13px "Be Vietnam Pro",sans-serif;padding:6px 11px;border-radius:10px;border:1px solid rgba(255,240,210,.25);background:rgba(20,16,12,.5);color:#f7ead2;cursor:pointer}
+#xBtn{position:fixed;right:calc(12px + env(safe-area-inset-right));top:calc(12px + env(safe-area-inset-top));z-index:8;font:600 14px "Be Vietnam Pro",sans-serif;min-height:44px;padding:0 18px;border-radius:999px;border:1px solid rgba(255,240,210,.4);background:rgba(20,16,12,.66);color:#f7ead2;cursor:pointer}body.touch #dMenu{display:none}
+#dMenu,#qBtn{pointer-events:auto;font:500 13px "Be Vietnam Pro",sans-serif;padding:6px 11px;border-radius:10px;border:1px solid rgba(255,240,210,.25);background:rgba(20,16,12,.5);color:#f7ead2;cursor:pointer}
 #journal{position:static;font-size:14.5px}
 #help{left:16px;bottom:12px;font-size:13px;opacity:.75}
 #prompt{left:0;right:0;bottom:92px;display:flex;justify-content:center}
@@ -94,9 +95,9 @@ body[data-style=film] #obj,body[data-style=film] #mem,body[data-style=film] #jou
 </style>
 <div id="hud" style="display:none">
   <div id="obj" class="ov pn"></div>
-  <div id="side"><div id="mem" class="ov"></div><button id="qBtn" class="pn">Đồ hoạ: Cao</button><div id="journal" class="ov pn"></div></div>
+  <div id="side"><div id="mem" class="ov"></div><button id="dMenu" class="menuBtn pn">☰ Menu (Esc)</button><button id="qBtn" class="pn">Đồ hoạ: Cao</button><div id="journal" class="ov pn"></div></div>
   <div id="help" class="ov">WASD di chuyển · Shift (giữ) chạy · R luôn chạy · Space nhảy · E tương tác · F cưỡi / lên xe / bắt chuyện · Chuột để nhìn · Lăn chuột: gần/xa
-G chỉ dẫn · J nhật ký · V đổi phong cách · Q chất lượng đồ hoạ · M tắt tiếng · T giọng đọc · H ẩn trợ giúp</div>
+G chỉ dẫn · J nhật ký · V đổi phong cách · Q chất lượng đồ hoạ · M tắt tiếng · T giọng đọc · H ẩn trợ giúp · Esc menu</div>
 </div>
 <div id="prompt" class="ov" style="display:none"><div id="promptText" class="pn"></div></div>
 <div id="toast" class="ov"><div id="toastText" class="pn" style="max-width:min(760px,92vw)"></div></div>
@@ -137,14 +138,15 @@ body.touch #promptText{font-size:14px;padding:7px 14px}
 body.touch #qBtn{font-size:11.5px;padding:5px 10px}
 @media (max-width:700px){
  #obj{font-size:13px;max-width:calc(100vw - 132px);left:10px;top:calc(10px + env(safe-area-inset-top))}
- body.touch #side{top:calc(172px + env(safe-area-inset-top))}
- #side{top:auto;bottom:auto;top:calc(172px + env(safe-area-inset-top));right:12px}
+ body.touch #side{top:calc(214px + env(safe-area-inset-top))}
+ #side{top:auto;bottom:auto;top:calc(214px + env(safe-area-inset-top));right:12px}
  #mem{font-size:14px}#journal{font-size:12.5px}
  #toast{top:30%}#toastText{font-size:15px}
  #miniText{font-size:13.5px}.bar span{width:84px;font-size:12.5px}.bar i{width:min(200px,50vw)}
  #chTitle{font-size:40px}
 }
 </style>
+<button id="xBtn" style="display:none">✕ Thoát</button>
 <div id="dlg" style="display:none"><div id="dlgWho"></div><div id="dlgText"></div><div id="dlgOpts"></div></div>
 <div id="touch" style="display:none">
   <div id="joy"><div id="knob"></div></div>
@@ -154,7 +156,7 @@ body.touch #qBtn{font-size:11.5px;padding:5px 10px}
     <button id="tRun" data-k="KeyR">Luôn chạy</button>
     <button id="tJump" data-k="Space" class="big">Nhảy</button>
   </div>
-  <div id="tTop"><button id="tJournal">Nhiệm vụ</button><button data-k="KeyG">Chỉ dẫn</button><button data-k="KeyV">Phong cách</button><span style="display:flex;gap:6px"><button id="tVoice">Giọng: Bật</button><button id="tSound">Nhạc: Bật</button></span></div>
+  <div id="tTop"><button class="menuBtn">☰ Menu</button><button id="tJournal">Nhiệm vụ</button><button data-k="KeyG">Chỉ dẫn</button><button data-k="KeyV">Phong cách</button><span style="display:flex;gap:6px"><button id="tVoice">Giọng: Bật</button><button id="tSound">Nhạc: Bật</button></span></div>
   <div id="tGame">
     <div id="gUtil">
       <button class="g all" data-k="KeyR">↻ Chơi lại</button>
@@ -4420,9 +4422,11 @@ function clearWorld() {
 }
 
 // ---------- the door with its pillar of light ----------
-function makeDoor(pos, yaw, kind, back) {
+// the plaque names where each gate leads; only the gate onward carries the pillar of light
+const GATE = { cityDoor: 'CHƯƠNG 1', schoolDoor: 'CHƯƠNG 2', c3Door: 'CHƯƠNG 3', returnDoor: 'VỀ PHỐ CŨ', backDoor: 'VỀ CHƯƠNG 1' };
+function makeDoor(pos, yaw, kind, back, name = GATE[kind] || 'KÝ ỨC') {
   const g = new T.Group(); g.position.copy(pos); g.rotation.y = yaw; W.add(g);
-  const r = rng(Math.floor(Math.abs(pos.x * 13 + pos.z * 7)) + 5), OW = 1.15, SPR = 2.95, WW = 2.1, WH = 5.25, D = 0.86;
+  const r = rng(Math.floor(Math.abs(pos.x * 13 + pos.z * 7)) + 5), OW = 1.15, SPR = 2.95, WW = 2.1, WH = 5.85, D = 0.86;
   const st = C('#958c7d'), stD = C('#5d564c');
   // the opening: a doorway with a round arch
   const opening = (w, sp, path) => { path.moveTo(-w, 0); path.lineTo(w, 0); path.lineTo(w, sp); path.absarc(0, sp, w, 0, Math.PI, false); path.lineTo(-w, 0); return path; };
@@ -4433,9 +4437,10 @@ function makeDoor(pos, yaw, kind, back) {
   const wm = new T.Mesh(wg, stoneM); wm.castShadow = wm.receiveShadow = true; g.add(wm);
   // dressed stones: jamb ashlars and the ring of voussoirs with a keystone
   const sb = new B();
-  for (const sx of [-1, 1]) for (let k = 0; k < 6; k++) { const w = 0.5 + (k % 2) * 0.16, h = SPR / 6; bx(sb, MT.STONE, sx * (OW + w / 2), h / 2 + k * h, D / 2 + 0.03, w, h - 0.025, 0.08, st.clone().multiplyScalar(0.72 + r() * 0.3)); }
+  for (const sx of [-1, 1]) for (let k = 0; k < 6; k++) { const w = 0.4 + (k % 2) * 0.14, h = SPR / 6; bx(sb, MT.GEN, sx * (OW + w / 2), h / 2 + k * h, D / 2 + 0.05, w, h - 0.03, 0.12, st.clone().multiplyScalar(0.8 + r() * 0.22)); }
   const n = 13;
-  for (let i = 0; i < n; i++) { const a = Math.PI * (i + 0.5) / n, key = i === (n - 1) / 2, rr = OW + 0.3; bx(sb, MT.STONE, Math.cos(a) * rr, SPR + Math.sin(a) * rr + (key ? 0.06 : 0), D / 2 + 0.04, Math.PI * rr / n - 0.03, key ? 0.75 : 0.6, key ? 0.14 : 0.1, st.clone().multiplyScalar(key ? 1.05 : 0.75 + r() * 0.3), null, 0, 0, a - Math.PI / 2); }
+  for (let i = 0; i < n; i++) { const a = Math.PI * (i + 0.5) / n, key = i === (n - 1) / 2, rr = OW + 0.2; bx(sb, MT.GEN, Math.cos(a) * rr, SPR + Math.sin(a) * rr + (key ? 0.04 : 0), D / 2 + 0.05, Math.PI * rr / n - 0.025, key ? 0.48 : 0.4, key ? 0.17 : 0.12, st.clone().multiplyScalar(key ? 1.12 : 0.82 + r() * 0.24), null, 0, 0, a - Math.PI / 2); }
+  bx(sb, MT.WOODX, 0, WH - 0.72, D / 2 + 0.05, 2.36, 0.72, 0.1, C('#4a2a1a'), C('#6b4026'));
   bx(sb, MT.STONE, 0, WH - 0.12, 0, WW * 2 + 0.3, 0.24, D + 0.3, stD.clone().multiplyScalar(1.2));
   bx(sb, MT.STONE, 0, 0.09, 0.4, WW * 2 + 0.6, 0.18, D + 1.2, stD, st);
   bx(sb, MT.STONE, 0, 0.04, 1.45, 3.0, 0.08, 0.7, stD.clone().multiplyScalar(1.1));
@@ -4448,10 +4453,10 @@ function makeDoor(pos, yaw, kind, back) {
   // lacquered plaque with a faded gold inscription
   { const cv = document.createElement('canvas'); cv.width = 512; cv.height = 160; const x = cv.getContext('2d'), rq = rng(9);
     x.fillStyle = '#3a1712'; x.fillRect(0, 0, 512, 160); x.strokeStyle = '#a3823f'; x.lineWidth = 8; x.strokeRect(10, 10, 492, 140);
-    x.fillStyle = '#c9a252'; x.font = '800 78px "Be Vietnam Pro", serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('KÝ ỨC', 256, 86);
+    x.fillStyle = '#e2bb62'; x.font = '800 78px "Be Vietnam Pro", serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(name, 256, 86, 440);
     for (let i = 0; i < 300; i++) { x.globalAlpha = 0.1 + rq() * 0.3; x.fillStyle = rq() < 0.5 ? '#1c0b08' : '#6b4a2a'; x.fillRect(rq() * 512, rq() * 160, 2 + rq() * 20, 1 + rq() * 6); }
     const t = new T.CanvasTexture(cv); t.encoding = T.sRGBEncoding;
-    const pq = new T.Mesh(new T.PlaneGeometry(1.5, 0.46), new T.MeshStandardMaterial({ map: t, roughness: 0.6, metalness: 0.1 })); pq.position.set(0, WH - 0.55, D / 2 + 0.05); g.add(pq); }
+    const pq = new T.Mesh(new T.PlaneGeometry(2.2, 0.6), new T.MeshStandardMaterial({ map: t, roughness: 0.6, metalness: 0.1, emissiveMap: t, emissive: 0xffffff, emissiveIntensity: 0.35 })); pq.position.set(0, WH - 0.72, D / 2 + 0.108); g.add(pq); }
   // glowing threshold behind the leaves
   const glowM = new T.MeshBasicMaterial({ color: new T.Color(1.0, 0.82, 0.55) });
   const gp = new T.Mesh(new T.ShapeGeometry(opening(OW - 0.01, SPR, new T.Shape()), 24), glowM); gp.position.z = -0.25; g.add(gp);
@@ -4476,10 +4481,12 @@ function makeDoor(pos, yaw, kind, back) {
   }
   const pivot = { rotation: { set y(v) { leaves[0].rotation.y = v; leaves[1].rotation.y = -v; }, get y() { return leaves[0].rotation.y; } } };
   // pillar of light reaching for the sky
-  const beamM = new T.MeshBasicMaterial({ color: 0xffe2a8, transparent: true, opacity: 0.5, blending: T.AdditiveBlending, depthWrite: false, fog: false });
-  const haloM = new T.MeshBasicMaterial({ color: 0xffc977, transparent: true, opacity: 0.12, blending: T.AdditiveBlending, depthWrite: false, fog: false });
-  const core = new T.Mesh(new T.CylinderGeometry(0.2, 0.2, 400, 10, 1, true), beamM); core.position.y = 205; g.add(core);
-  const halo = new T.Mesh(new T.CylinderGeometry(0.85, 0.85, 400, 14, 1, true), haloM); halo.position.y = 205; g.add(halo);
+  const beamM = new T.MeshBasicMaterial({ color: 0xffe2a8, vertexColors: true, transparent: true, opacity: 0.5, blending: T.AdditiveBlending, depthWrite: false, fog: false });
+  const haloM = new T.MeshBasicMaterial({ color: 0xffc977, vertexColors: true, transparent: true, opacity: 0.12, blending: T.AdditiveBlending, depthWrite: false, fog: false });
+  // it fades in above the ridge instead of being cut off there
+  const beamGeo = (rad, seg) => { const q = new T.CylinderGeometry(rad, rad, 400, seg, 40, true); q.translate(0, 200, 0); const y = q.attributes.position, c = new Float32Array(y.count * 3); for (let i = 0; i < y.count; i++) c.fill(smooth(0, 12, y.getY(i)), i * 3, i * 3 + 3); q.setAttribute('color', new T.BufferAttribute(c, 3)); return q; };
+  const core = new T.Mesh(beamGeo(0.2, 10), beamM); core.position.y = WH + 0.7; g.add(core);
+  const halo = new T.Mesh(beamGeo(0.85, 14), haloM); halo.position.y = WH + 0.7; if (/^(back|return)/.test(kind)) core.visible = halo.visible = false; g.add(halo);
   const light = new T.PointLight(0xffc680, 0.6, 12); light.position.set(0, 1.6, 1.2); g.add(light);
   const d = { g, pivot, glowM, light, halo, core, normal: V3(Math.sin(yaw), 0, Math.cos(yaw)), pos: pos.clone() };
   anim.push({ update: () => { const k = 1 + 0.18 * Math.sin(S.t * 1.6); halo.scale.set(k, 1, k); } });
@@ -7108,6 +7115,28 @@ function fishingGame() {
   };
 }
 
+// ---------- menu: go back a chapter, or leave to the title screen ----------
+function choose(who, text, btns) {
+  if (document.pointerLockElement) document.exitPointerLock(); VOICE.stop(); toastT = 0; S.mode = 'game'; $('mini').style.display = 'none'; P.vel.set(0, 0, 0); P.speed = 0; let go = null;
+  MG = { kind: 'talk menu', update() { btns.forEach((b, i) => { if (hit('Digit' + (i + 1))) b[2](); }); }, end() { $('dlg').style.display = 'none'; } };
+  btns = btns.map(([t, f]) => [t, f, () => { go = f; endGame(); if (go) go(); }]); GROW.H.panel(who, text, btns.map((b) => [b[0], b[2]]));
+}
+const gateAsk = (n, go) => choose(`Cánh cổng ${n}`, `Chương này còn việc chưa xong. Đi tiếp tới ${n} luôn không? Tiến trình ở đây vẫn được giữ.`, [['Ở lại làm nốt', null], [`Đi tới ${n}`, go]]);
+const BACK = { country: ['returnDoor', 'village', 'Phố Cũ'], school: ['backDoor', 'country', 'Chương 1'], cap2: ['back', 'school', 'Chương 2'], cap3: ['back', 'cap2', 'Chương 3'], sv: ['back', 'cap3', 'Chương 4'] };
+function goBack() {
+  const b = BACK[S.world], it = b && S.inter.find((q) => q.kind === b[0]); if (!it) return; if (STORY.busy) { toast('Đang bị đuổi, chạy đã rồi tính!'); return; }
+  const d = S.door = it.door; camera.position.copy(d.pos).addScaledVector(d.normal, 4.5).add(V3(0, 1.8, 0)); startTransition(b[1]);
+}
+function toTitle() {
+  if (MG) endGame(); if (ACT.busy && S.land) P.pos.copy(S.land); save(); VOICE.stop(); S.mode = 'title'; $('title').style.display = ''; $('contBtn').style.display = ''; chapT = toastT = 0;
+}
+function openMenu() {
+  if (S.mode !== 'explore') return; const b = BACK[S.world], L = [['Tiếp tục chơi', null]]; if (b) L.push([`Quay lại ${b[2]}`, goBack]); L.push(['Thoát ra màn hình đầu', toTitle]);
+  choose('Menu', 'Trò chơi tự lưu lại. Lần sau bấm “Tiếp tục” để chơi tiếp từ đây.', L);
+}
+document.querySelectorAll('.menuBtn').forEach((b) => { b.onclick = (e) => { e.stopPropagation(); openMenu(); }; });
+$('xBtn').onclick = (e) => { e.stopPropagation(); if (S.mode === 'game') endGame(); };
+
 // ---------- save / load ----------
 const SAVE_KEY = 'canh-cua-ky-uc-v1';
 function snapshot() { return { v: 1, world: S.world, pos: [P.pos.x, P.pos.y, P.pos.z], yaw: S.rig.yaw, hour: S.hour, progress: pr }; }
@@ -7163,6 +7192,9 @@ function tick(raw, skipDraw) {
   const dt = Math.min(sdt, 0.05); S.t += dt;
   QUAL.tick(raw);
   if (S.mode === 'title' && hit('Enter')) begin(false);
+  if (!ACT.busy && P.grounded && S.mode === 'explore') (S.land = S.land || V3()).copy(P.pos);
+  const xOn = S.mode === 'game' && MG && MG.kind !== 'talk menu' && (!MOBILE || $('dlg').style.display !== 'none'); if (xOn !== S.xOn) { S.xOn = xOn; $('xBtn').style.display = xOn ? '' : 'none'; }
+  if (S.mode === 'explore' && hit('Escape')) { pressed.delete('Escape'); openMenu(); }
   if (S.mode === 'explore') {
     if (hit('KeyV')) toast('Phong cách hình ảnh: ' + Post.cycle()); if (hit('KeyG')) S.guide = !S.guide; if (hit('KeyJ')) S.journal = !S.journal; if (hit('KeyH')) S.help = !S.help;
     if (hit('KeyQ')) toast('Chất lượng đồ hoạ: ' + QUAL.cycle());
@@ -8023,11 +8055,11 @@ const SCHOOL = (() => {
       case 'bin': if (c.bin) toast('Thùng rác đã gọn gàng.'); else if (c.trash.length >= TRASH.length) { c.bin = true; deedDone(3, 'Sân trường sạch bóng, không còn một mẩu rác.'); } else toast(`Nhặt đủ ${TRASH.length} mẩu rác trên sân rồi bỏ vào đây (${c.trash.length}/${TRASH.length}).`); return true;
       case 'drum': Snd.sfx('drum'); S.cheerT = 2.2; toast('Tùng! Tùng! Tùng!'); return true;
       case 'backDoor': startTransition('country'); return true;
-      case 'c3Door': if (c.done || pr.ch3) startTransition('cap2'); else toast('Cánh cửa còn khép.\nHãy hoàn thành năm việc tốt và nhận phiếu bé ngoan trước đã.'); return true;
+      case 'c3Door': if (c.done || pr.ch3) startTransition('cap2'); else gateAsk('Chương 3', () => startTransition('cap2')); return true;
     } return false;
   }
   function label(it) {
-    const c = ch(); return { lesson: c.lesson ? '[E]  Ngồi học lại bài Năm điều Bác Hồ dạy' : '[E]  Ngồi vào chỗ, bắt đầu tiết học', flag: c.flag ? '[E]  Ngắm lá cờ' : '[E]  Vào hàng chào cờ', an: c.friend === 2 ? '[E]  Trả cuốn sổ cho An' : '[E]  Nói chuyện với bạn mới', purse: '[E]  Nhặt chiếc ví rơi', tpt: c.purse === 1 ? '[E]  Trả chiếc ví' : count() >= 5 && c.lesson && !c.done ? '[E]  Báo cáo năm việc tốt' : '[E]  Chào cô Tổng phụ trách', oaq: `[E]  Chơi ô ăn quan   (đã thắng ${c.oaq} ván)`, lon: `[E]  Chơi ném lon   (kỷ lục ${c.lon}/25)`, tapxe: c.bike ? `[E]  Tập xe lại với ba   (ít nhất ${c.bikeFalls} lần ngã)` : '[E]  Tập đi xe đạp với ba', can: '[E]  Cầm bình tưới', bed: '[E]  Tưới luống hoa', note: '[E]  Nhặt cuốn sổ bìa đỏ', bin: '[E]  Bỏ rác vào thùng', drum: '[E]  Đánh trống trường', backDoor: '[E]  Về lại Mùa Hè Bất Tận', c3Door: c.done || pr.ch3 ? '[E]  Bước vào Chương 3: Những Năm Khăn Quàng' : '[E]  Xem cánh cửa' }[it.kind] || '';
+    const c = ch(); return { lesson: c.lesson ? '[E]  Ngồi học lại bài Năm điều Bác Hồ dạy' : '[E]  Ngồi vào chỗ, bắt đầu tiết học', flag: c.flag ? '[E]  Ngắm lá cờ' : '[E]  Vào hàng chào cờ', an: c.friend === 2 ? '[E]  Trả cuốn sổ cho An' : '[E]  Nói chuyện với bạn mới', purse: '[E]  Nhặt chiếc ví rơi', tpt: c.purse === 1 ? '[E]  Trả chiếc ví' : count() >= 5 && c.lesson && !c.done ? '[E]  Báo cáo năm việc tốt' : '[E]  Chào cô Tổng phụ trách', oaq: `[E]  Chơi ô ăn quan   (đã thắng ${c.oaq} ván)`, lon: `[E]  Chơi ném lon   (kỷ lục ${c.lon}/25)`, tapxe: c.bike ? `[E]  Tập xe lại với ba   (ít nhất ${c.bikeFalls} lần ngã)` : '[E]  Tập đi xe đạp với ba', can: '[E]  Cầm bình tưới', bed: '[E]  Tưới luống hoa', note: '[E]  Nhặt cuốn sổ bìa đỏ', bin: '[E]  Bỏ rác vào thùng', drum: '[E]  Đánh trống trường', backDoor: '[E]  Về lại Mùa Hè Bất Tận', c3Door: c.done || pr.ch3 ? '[E]  Bước vào Chương 3: Những Năm Khăn Quàng' : '[E]  Tới cánh cổng Chương 3' }[it.kind] || '';
   }
   function guideFor(p) {
     const c = ch(), H = 'Chương 2 — Sân Trường Ngày Ấy';
@@ -8219,7 +8251,7 @@ GROW.defs.cap2 = (() => {
   const DC = V3(-9.5, 0, 4.5), GOAL = V3(21, 0, 4), SPOT = V3(12, 0, 4), TUG = V3(-6, 0, 15.6), AN = V3(-16.8, 0, 9.4), LV = V3(roomX(0) + 1.5, SCH.fl + 0.8, -20.4), POLE = V3(0, 0, -6.5);
   const TEAM = [{ key: 'hb2', name: 'Tí', p: V3(-19.4, 0, -10.6) }, { key: 'hb0', name: 'Sơn', p: V3(8.6, 0, -12.2) }, { key: 'hg1', name: 'Hoa', p: V3(18.4, 0, 14.6) }];
   Object.assign(D, { key: 'ch3', age: 2, title: 'Những Năm Khăn Quàng', sub: 'Chương 3', memo: 'Cấp 2', stamp: "'93 11 20", def: { arrive: false, lever: false, dc: 0, team: [], pen: 0, tug: false, an: false, wish: '', done: false },
-    start: [[0, 0, 19.4], 0], fromNext: [[-19.6, 0, -2], -Math.PI / 2], hourAt: (c) => (c.done ? 17.1 : 15.2 + 0.35 * D.steps.filter((s) => s.done(c)).length), hello: 'Vào lớp 8A học tiết Vật lý.\nLàm theo chỉ dẫn ở góc trên và cột sáng vàng.',
+    start: [[0, 0, 19.4], 0], fromNext: [[-19.6, 0, 0.6], -Math.PI / 2], hourAt: (c) => (c.done ? 17.1 : 15.2 + 0.35 * D.steps.filter((s) => s.done(c)).length), hello: 'Vào lớp 8A học tiết Vật lý.\nLàm theo chỉ dẫn ở góc trên và cột sáng vàng.',
     after: () => 'Chương 3 đã hoàn thành! Bước qua cánh cửa sáng bên trái sân để lên cấp 3.' });
 
   // ---------- the place ----------
@@ -8259,7 +8291,7 @@ GROW.defs.cap2 = (() => {
     GRASS.build('cap2', -50, -50, 100, (x, z) => { if (inS(x, z) || z > 32 || (z > 24 && z < 29) || (x > 25 && x < 37 && z > -13 && z < 17)) return 0; const d = court(x, z); if (d > 0 || z < -14) return smooth(-0.3, 1.2, Math.max(d, -14 - z)); return d > -1.2 ? 0.16 : 0; }, S.cols, C('#8fa648'), C('#4a6424'));
     people(A);
     S.inter.push({ kind: 'lever', p: V3(LV.x + 1.1, 1.0, LV.z), r: 2.0 }, { kind: 'dc', p: V3(DC.x, 1, DC.z + 2.1), r: 2.2 }, { kind: 'pen', p: V3(SPOT.x - 0.8, 1, SPOT.z), r: 2.6 }, { kind: 'tug', p: V3(TUG.x, 1, TUG.z), r: 3.4 }, { kind: 'an', p: V3(AN.x + 0.6, 1, AN.z), r: 2.1 }); TEAM.forEach((t, i) => S.inter.push({ kind: 'mate', id: i, p: t.p.clone().setY(1), r: 2.1 }));
-    S.door = A.doorN = makeDoor(V3(-23, 0, -2), Math.PI / 2, 'next', true); setDoorGlow(0.6); S.door = A.doorB = makeDoor(V3(0, 0, 24.4), Math.PI, 'back', true); setDoorGlow(0.6);
+    S.door = A.doorN = makeDoor(V3(-23, 0, 0.6), Math.PI / 2, 'next', true, 'CHƯƠNG 4'); setDoorGlow(0.6); S.door = A.doorB = makeDoor(V3(0, 0, 24.4), Math.PI, 'back', true, 'VỀ CHƯƠNG 2'); setDoorGlow(0.6);
   };
   const GENM = MT.GEN;
   // the national flag at the top of a pole
@@ -8419,7 +8451,7 @@ GROW.defs.cap2 = (() => {
   D.items = {
     lever: [(c) => (c.lever ? 'Thí nghiệm đòn bẩy lại' : 'Lên bảng học bài Đòn bẩy'), lesson], dc: [(c) => `Đá cầu   (kỷ lục ${c.dc})`, () => startGame('dacau')], pen: [(c) => (c.team.length < 3 ? 'Xem sân bóng' : `Đá luân lưu với 8B${c.pen ? '   (đã thắng)' : ''}`), (c) => { if (c.team.length < 3) toast(`Đội 8A mới có ${c.team.length + 1}/4 người.\nRủ thêm Tí, Sơn và Hoa rồi hãy đá.`); else startGame('pen'); }],
     tug: [(c) => (c.tug ? 'Kéo co thêm trận nữa' : 'Vào hàng kéo co'), () => startGame('tug')], mate: [(c, it) => (c.team.includes(it.id) ? `Nói chuyện với ${TEAM[it.id].name}` : `Rủ ${TEAM[it.id].name} vào đội bóng`), mate], an: ['Nói chuyện với An', an],
-    back: ['Về lại Chương 2: Sân Trường Ngày Ấy', () => startTransition('school')], next: [(c) => (c.done || pr.ch4 ? 'Bước vào Chương 4: Phố Huyện Mùa Phượng' : 'Xem cánh cửa'), (c) => { if (c.done || pr.ch4) startTransition('cap3'); else toast('Cánh cửa còn khép.\nLàm xong mọi việc rồi nói chuyện với An dưới gốc phượng nhé.'); }] };
+    back: ['Về lại Chương 2: Sân Trường Ngày Ấy', () => startTransition('school')], next: [(c) => (c.done || pr.ch4 ? 'Bước vào Chương 4: Phố Huyện Mùa Phượng' : 'Tới cánh cổng Chương 4'), (c) => { if (c.done || pr.ch4) startTransition('cap3'); else gateAsk('Chương 4', () => startTransition('cap3')); }] };
   D.steps = [
     { st: 0, name: 'Học Vật lý: Đòn bẩy', done: (c) => c.lever, at: () => V3(LV.x + 1.1, 1.2, LV.z), say: () => 'Tới tiết Vật lý. Vào lớp 8A (cửa đầu tiên bên trái), lên bảng làm thí nghiệm đòn bẩy với thầy Bình.' },
     { st: 1, name: (c) => `Đá cầu (đỡ ${Math.min(8, c.dc)}/8 lần)`, done: (c) => c.dc >= 8, at: () => V3(DC.x, 1, DC.z + 2.1), say: () => 'Đá cầu với Thảo, Bình và Lan ở sân bên trái. Đỡ được 8 lần trong một lượt.' },
@@ -8488,7 +8520,7 @@ GROW.defs.cap3 = (() => {
     people(A);
     const k1 = [['m4a', H.motoG('#a5322a', '#5a6a7a', '#2a2a30', '#d8d4c8')], ['cy4a', H.cyclistG('#f4f2ec', '#222c47')], ['cyclo', H.cycloG], ['cy4b', H.cyclistG('#f7f5ef', '#f3f0e8', 'non')], ['m4b', H.motoG('#23527a', '#8a7a5a', '#3a3a34', null, '#b5656a')]]; A.traf = H.traffic([[29.6, -1, 3.0, MOBILE ? 4 : 6, k1], [34.6, 1, 3.2, MOBILE ? 4 : 6, k1]], 82); A.traf.lo = 27.8; A.traf.hi = 36.2;
     S.inter.push({ kind: 'exam', p: V3(roomX(0) + 1.9, 1.1, -20.3), r: 2.0 }, { kind: 'giao', p: V3(HOME.x, 1, 38.9), r: 2.0 }, { kind: 'cl', p: V3(CL.x, 1, CL.z + 4.4), r: 2.6 }, { kind: 'tv', p: V3(TV.x, 1, 40.2), r: 1.9 }, { kind: 'post', p: V3(POST.x, 1, 39.9), r: 2.0 }, { kind: 'bus', p: V3(BUS.x + 1.6, 1, 19.4), r: 2.8 });
-    S.door = A.doorN = makeDoor(V3(74, 0.05, 19.4), 0, 'next', true); setDoorGlow(0.6); S.door = A.doorB = makeDoor(V3(-40, 0.05, 20.6), 0, 'back', true); setDoorGlow(0.6);
+    S.door = A.doorN = makeDoor(V3(74, 0.05, 19.4), 0, 'next', true, 'CHƯƠNG 5'); setDoorGlow(0.6); S.door = A.doorB = makeDoor(V3(-40, 0.05, 20.6), 0, 'back', true, 'VỀ CHƯƠNG 3'); setDoorGlow(0.6);
   };
 
   // ---------- người ở phố huyện ----------
@@ -8616,7 +8648,7 @@ GROW.defs.cap3 = (() => {
   const bus = (c) => { const n = GROW.A.ba2, m = GROW.A.me2; if (c.done) { toast('Chuyến xe đã lăn bánh từ lâu, mà bến xe thì vẫn ở đây.'); return; } if (!c.dream) { toast('Ba: “Con lo xong việc ở trường rồi gửi hồ sơ đi, ba mẹ đợi.”'); say(n, 'Con lo xong việc ở trường rồi gửi hồ sơ đi, ba mẹ đợi.'); return; }
     talk(n, 1.5, [['Ba', 'Giấy báo trúng tuyển về rồi! Ba đọc đi đọc lại ba lần mới dám tin.'], { who: 'Mẹ', text: 'Trong ba lô có hũ muối mè, mấy bộ đồ với cái mền. Lạnh thì đắp vô nghe con.', v: 'me', n: m }, { who: 'Bạn', text: 'Xe sắp chạy rồi. Bạn nói gì với ba mẹ?', opts: [['Con đi vài bữa rồi con về.', 1, 'Mẹ quay mặt đi, chỉnh lại quai ba lô cho bạn lần thứ ba.'], ['Ba mẹ giữ sức khoẻ, tuần nào con cũng viết thư.', 1, 'Ba gật đầu, tay vẫn vịn thành xe như ngày giữ yên xe đạp.']] }], () => STORY.play([{ dur: 5, cam: [V3(64, 2.4, 24), V3(66.4, 1.9, 22)], look: [V3(BUS.x + 1.8, 1.3, 18.4)], text: `Con đường tới ước mơ ${c.dream} bắt đầu từ một cái bến xe bụi đỏ.` }, { dur: 6, cam: [V3(60, 3.4, 30), V3(30, 9, 33)], look: [V3(70, 1.4, 18), V3(60, 1, 28)], text: 'Qua ô cửa kính, ba mẹ nhỏ dần.\nTới khi không còn thấy nữa, bạn vẫn vẫy tay.', start: () => H.snd('horn2') }], () => { c.done = true; chapter('Chuyến xe đầu tiên', 'Hoàn thành Chương 4'); save(); }), { d: 2.9, a: -1.0 }); };
   D.items = { exam: [(c) => (c.exam ? 'Ôn lại sáu câu hỏi' : 'Vào chỗ, ôn thi cùng cô Hạnh'), exam], giao: [(c) => (c.giao ? `Giao hàng thêm chuyến nữa   (kỷ lục ${c.giao}/10)` : 'Giao hàng giúp mẹ'), () => startGame('giao')], cl: ['Đánh cầu lông với An', () => startGame('clong')], tv: [(c) => `Chơi điện tử với Tí   (kỷ lục ${c.tv})`, () => startGame('tv')], post: [(c) => (c.dream ? 'Hỏi thăm bưu điện' : 'Nộp hồ sơ thi đại học'), post], bus: ['Nói chuyện với ba mẹ', bus],
-    back: ['Về lại Chương 3: Những Năm Khăn Quàng', () => startTransition('cap2')], next: [(c) => (c.done || pr.ch5 ? 'Bước vào Chương 5: Thành Phố Lên Đèn' : 'Xem cánh cửa'), (c) => { if (c.done || pr.ch5) startTransition('sv'); else toast('Cánh cửa còn khép.\nChào ba mẹ ở bến xe trước đã.'); }] };
+    back: ['Về lại Chương 3: Những Năm Khăn Quàng', () => startTransition('cap2')], next: [(c) => (c.done || pr.ch5 ? 'Bước vào Chương 5: Thành Phố Lên Đèn' : 'Tới cánh cổng Chương 5'), (c) => { if (c.done || pr.ch5) startTransition('sv'); else gateAsk('Chương 5', () => startTransition('sv')); }] };
   D.steps = [
     { st: 0, name: (c) => `Ôn thi lớp 12A${c.exam ? ` (${c.exam} điểm)` : ''}`, done: (c) => !!c.exam, at: () => (P.pos.z > 23 ? V3(0, 1.2, 22.6) : V3(roomX(0) + 1.9, 1.1, -20.3)), say: () => (P.pos.z > 23 ? 'Đi dọc phố tới cổng trường cấp 3, cổng vàng mái ngói.' : 'Vào lớp 12A (cửa đầu tiên bên trái), ôn thi cùng cô Hạnh.') },
     { st: 1, name: (c) => `Giao hàng giúp mẹ (${Math.min(6, c.giao)}/6 nhà)`, done: (c) => c.giao >= 6, at: () => V3(HOME.x, 1, 38.9), say: () => 'Mẹ đang đợi ở tiệm tạp hoá Cô Ba, đối diện trường. Đạp xe giao hàng giúp mẹ.' },
@@ -8633,7 +8665,7 @@ GROW.defs.sv = (() => {
   const H = GROW.H, { K, SC, any, P1, col, area, block, shop, snd, pluck, pads, L, R, hL, hR, key, view, hold, say, talk, panel } = H, GEN = MT.GEN, D = {};
   const CITY = C('#ffc890'), ZN = 10, ZS = 26, LAB = V3(17, 0, -6), PHO = V3(-8.5, 0, 31), GUI = V3(25.6, 0, 33.4), TEL = V3(7, 0, 29.2);
   Object.assign(D, { key: 'ch5', age: 5, title: 'Thành Phố Lên Đèn', sub: 'Chương 5', memo: 'Đại học', stamp: "'00  9 12", def: { arrive: false, cross: 0, robot: 0, pho: 0, gui: 0, call: false, done: false },
-    start: [[-20, 0.12, 30.4], 0], fromNext: [[38, 0.12, 30.6], 0], hourAt: (c) => (c.gui && c.pho ? 19.2 : c.pho ? 18.7 : c.robot ? 17.9 : 15.6), hello: 'Sang đường tới trường đại học.\nVạch sang đường ở ngay trước mặt, đi thật bình tĩnh.', after: () => 'Hành trình lớn lên đã trọn vẹn. Cánh cửa sáng cạnh ký túc xá đưa bạn về lại Phố Cũ, nơi mọi thứ bắt đầu.' });
+    start: [[-20, 0.12, 28.2], 0], fromNext: [[41, 0.12, 28.2], 0], hourAt: (c) => (c.gui && c.pho ? 19.2 : c.pho ? 18.7 : c.robot ? 17.9 : 15.6), hello: 'Sang đường tới trường đại học.\nVạch sang đường ở ngay trước mặt, đi thật bình tĩnh.', after: () => 'Hành trình lớn lên đã trọn vẹn. Cánh cửa sáng cạnh ký túc xá đưa bạn về lại Phố Cũ, nơi mọi thứ bắt đầu.' });
 
   D.build = (A, c) => {
     clearWorld(); S.world = 'sv'; backdrop.visible = false; P.pose = null; POND1.set(500, 0, 500); S.warnRiver = true; A.crossing = false;
@@ -8668,7 +8700,7 @@ GROW.defs.sv = (() => {
     const TP = [['m5a', H.motoG('#a5322a', '#5f86a8', '#2f3b57', '#d8d4c8')], ['m5b', H.motoG('#23527a', '#d9c48a', '#3a3a34', null, '#c86f8a')], ['m5c', H.motoG('#3a3a3c', '#8a4a3c', '#2c2a29', '#a5322a')], ['cy5', H.cyclistG('#f4f2ec', '#3a4a68', 'non')], ['m5d', H.motoG('#2f6f4c', '#c9d3dc', '#2a2a30', '#23407a')]], CP = [['car5a', H.carG('#d9d4c4')], ['bus5', H.carG('#c8652a', 1)], ['car5b', H.carG('#2f4a6a')]], nb = MOBILE ? 4 : 6;
     A.traf = H.traffic([[11.5, -1, 6.2, nb, TP], [13.2, -1, 7.2, nb, TP.slice(1)], [16.0, -1, 7.6, 2, CP, 1], [20.1, 1, 7.6, 2, CP.slice(1), 1], [22.8, 1, 7.2, nb, TP.slice(2)], [24.5, 1, 6.2, nb, TP]], 95); A.traf.lo = 10.7; A.traf.hi = 25.3;
     S.inter.push({ kind: 'cross', id: 1, p: V3(0, 1, 27.2), r: 2.3 }, { kind: 'cross', id: -1, p: V3(0, 1, 8.6), r: 2.3 }, { kind: 'robot', p: V3(17, 1, -11.6), r: 2.4 }, { kind: 'pho', p: V3(PHO.x - 0.4, 1, 30.2), r: 2.0 }, { kind: 'gui', p: V3(GUI.x, 1, GUI.z - 0.6), r: 2.3 }, { kind: 'call', p: V3(TEL.x, 1, TEL.z - 0.3), r: 1.7 });
-    S.door = A.doorN = makeDoor(V3(41, 0.05, 31), Math.PI, 'next', true); setDoorGlow(0.6); S.door = A.doorB = makeDoor(V3(-20, 0.05, 32.1), Math.PI, 'back', true); setDoorGlow(0.6);
+    S.door = A.doorN = makeDoor(V3(41, 0.05, 30.7), Math.PI, 'next', true, 'PHỐ CŨ'); setDoorGlow(0.6); S.door = A.doorB = makeDoor(V3(-20, 0.05, 30.7), Math.PI, 'back', true, 'VỀ CHƯƠNG 4'); setDoorGlow(0.6);
   };
 
   // ---------- người thành phố ----------
@@ -8768,7 +8800,7 @@ GROW.defs.sv = (() => {
   }
   D.reroute = (p, q) => { const n = (z) => z < 18; if (n(p.z) === n(q[0].z)) return q; return [V3(0, 1, n(p.z) ? 8.6 : 27.2), `Qua đường ở vạch trắng. ${q[1]}`]; };
   D.items = { cross: [(c) => (c.cross >= 2 ? 'Qua đường' : 'Qua đường giữa dòng xe'), (c, it) => { cdir = it.id; if (c.cross >= 2) quick(it.id); else startGame('cross'); }], robot: [(c) => (c.robot ? 'Lập trình robot lại' : 'Vào phòng máy học Tin'), lab], pho: [(c) => (c.pho ? `Phụ quán thêm một ca   (kỷ lục ${c.pho}/8)` : 'Xin phụ quán phở Bà Sáu'), () => startGame('pho')], gui: [(c) => (c.gui ? `Đàn thêm bài nữa   (${c.gui}%)` : 'Ngồi xuống, ôm cây đàn'), () => startGame('gui')], call: ['Gọi điện về nhà', (c) => { if (c.call) toast('Thẻ đã hết tiền. Nhưng Tết này bạn sẽ về.'); else call(c); }],
-    back: ['Về lại Chương 4: Phố Huyện Mùa Phượng', () => startTransition('cap3')], next: [(c) => (c.done ? 'Trở về Phố Cũ' : 'Xem cánh cửa'), (c) => { if (c.done) startTransition('village'); else toast('Cánh cửa còn khép.\nTối nay nhớ gọi điện về nhà nhé.'); }] };
+    back: ['Về lại Chương 4: Phố Huyện Mùa Phượng', () => startTransition('cap3')], next: [(c) => (c.done ? 'Trở về Phố Cũ' : 'Tới cánh cổng về Phố Cũ'), (c) => { if (c.done) startTransition('village'); else gateAsk('Phố Cũ', () => startTransition('village')); }] };
   D.steps = [
     { st: 0, name: 'Qua đường tới trường', done: (c) => c.cross > 0, at: () => V3(0, 1, 27.2), say: () => 'Trường đại học ở bên kia đường. Ra vạch trắng, giữ bình tĩnh và đi đều chân.' },
     { st: 1, name: 'Phòng máy: lập trình robot', done: (c) => !!c.robot, at: () => V3(17, 1, -11.6), say: () => 'Vào phòng máy tính bên phải sân trường, học bài lập trình đầu tiên.' },
