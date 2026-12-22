@@ -2671,6 +2671,7 @@ const Snd = {
     if (kind === 'static') { this.burst(t, 1.8, 0.07, 3200, 0.3, 'highpass'); for (let i = 0; i < 10; i++) this.burst(t + Math.random() * 1.6, 0.03, 0.12, 2000, 0.5); }
     if (kind === 'radio') { const mel = [523, 587, 659, 784, 659, 587, 523, 440, 523, 587, 659, 587, 523, 494, 440, 392]; mel.forEach((f, i) => { this.tone(f, t + 1.6 + i * 0.42, 0.8, 0.07, 'square', false, this.radioBus); if (i % 4 === 0) this.tone(f / 2, t + 1.6 + i * 0.42, 1.6, 0.05, 'triangle', false, this.radioBus); }); this.sfx('static'); }
     if (kind === 'thump') { this.tone(62, t, 0.28, 0.22, 'sine', false, this.out); this.burst(t, 0.05, 0.03, 6000, 0.5, 'highpass'); }
+    if (kind === 'splash') { this.burst(t, 0.42, 0.13, 700, 0.6, 'lowpass'); this.burst(t + 0.04, 0.3, 0.07, 2600, 0.9); this.burst(t + 0.12, 0.25, 0.04, 1500, 1.2); }
     if (kind === 'yelp') { this.sweep(t, 0.3, 900, 1400, 0.07, 'triangle', 4000); }
     if (kind === 'owl') { this.tone(380, t, 0.5, 0.025, 'sine', false, this.out); this.tone(360, t + 0.6, 0.9, 0.025, 'sine', false, this.out); }
     if (kind === 'whisper') for (let i = 0; i < 7; i++) { const tt = t + i * (0.12 + Math.random() * 0.1), f = 700 + Math.random() * 1800; this.burst(tt, 0.14 + Math.random() * 0.12, 0.035, f, 6); }
@@ -4242,6 +4243,7 @@ const MEM = [
   { name: 'Con thuyền giấy', text: 'Gấp từ một trang vở bài tập cũ.\nSau mỗi cơn mưa rào mùa hạ, nó lại bơi trên con ngõ ngập nước.' },
   { name: 'Chiếc đèn ông sao cũ', text: 'Ngôi sao năm cánh bằng giấy kính từ đêm Trung thu.\nNgọn nến đã tắt từ lâu, vậy mà vẫn thấy ấm áp.' },
   { name: 'Cuốn vở cũ', text: 'Tên bạn nắn nót trên bìa vở.\nTừng trang giấy vẫn còn mùi phấn, mùi mực tím và mưa chiều.' },
+  { name: 'Tát mương bắt cá', text: 'Be bờ, tát cạn, rồi cả lũ lội bùn mò cá rô, cá diếc.\nVề nhà bị mắng vì lấm lem, mà chiều hôm sau lại rủ nhau ra mương.' },
 ];
 const LCOL = [['đỏ', '#f2382a'], ['vàng', '#ffcc33'], ['xanh', '#3f9bf2'], ['tím', '#b259e6']];
 let W = new T.Group(); scene.add(W);
@@ -4706,7 +4708,24 @@ const VILLAGE_R = [14, -44, 72, -3.6], SCHOOL_R = [-62, -42, -28, -12];
 const roadZ = (x) => (x > 30 ? 6 * Math.sin((x - 30) / 30) : x < -30 ? 6 * Math.sin((x + 30) / 30) : 0);
 const riverZ = (x) => 70 + 8 * Math.sin(x / 35);
 const inR = (x, z, r) => x > r[0] && x < r[2] && z > r[1] && z < r[3];
-const riceFree = (x, z) => Math.abs(z - roadZ(x)) < 3.2 || inR(x, z, VILLAGE_R) || inR(x, z, SCHOOL_R) || Math.hypot(x - POND.x, z - POND.z) < POND_R + 3.5 || Math.abs(z - riverZ(x)) < 8 || Math.hypot(x - DOOR2.x, z - DOOR2.z) < 3.5;
+// village and school ground: rounded, wobbly outlines instead of rectangles (signed distance, negative inside)
+function landD(x, z, R) {
+  const cx = (R[0] + R[2]) / 2, cz = (R[1] + R[3]) / 2, hw = (R[2] - R[0]) / 2 + 2, hd = (R[3] - R[1]) / 2 + 2, rad = 6;
+  const qx = Math.abs(x - cx) - hw + rad, qz = Math.abs(z - cz) - hd + rad;
+  const d = Math.hypot(Math.max(qx, 0), Math.max(qz, 0)) + Math.min(Math.max(qx, qz), 0) - rad;
+  return d + 2.6 * (vnoise(x / 8, z / 8, 51) - 0.5) + 1.1 * (vnoise(x / 2.7, z / 2.7, 53) - 0.5);
+}
+const landMin = (x, z) => Math.min(landD(x, z, VILLAGE_R), landD(x, z, SCHOOL_R));
+// the irrigation ditch where the kids dam and bail for fish (tát mương bắt cá)
+const DITCH = { x0: -13, x1: 3, z: -19.5, w: 1.05 }, ditchZ = (x) => DITCH.z + 0.7 * Math.sin(x / 3.2);
+const ditchS = (x, z) => Math.hypot(z - ditchZ(x), Math.max(0, DITCH.x0 - x, x - DITCH.x1));
+function ditchH(x, z) {
+  const s = ditchS(x, z), w = DITCH.w;
+  if (s < w * 0.55) return -0.52 + 0.04 * vnoise(x / 0.8, z / 0.8, 61);
+  if (s < w + 0.35) return lerp(-0.52, 0.06, smooth(w * 0.55, w + 0.35, s));
+  return lerp(0.06, -0.12, smooth(w + 0.35, w + 1.3, s));
+}
+const riceFree = (x, z) => Math.abs(z - roadZ(x)) < 3.2 || landMin(x, z) < 0 || ditchS(x, z) < DITCH.w + 1.3 || Math.hypot(x - POND.x, z - POND.z) < POND_R + 3.5 || Math.abs(z - riverZ(x)) < 8 || Math.hypot(x - DOOR2.x, z - DOOR2.z) < 3.5;
 // cross-section of the raised dike road: crowned sandy track with two wheel ruts, grassy verges, soft banks down to the paddies
 function roadH(w) {
   w = Math.abs(w);
@@ -4720,9 +4739,11 @@ function dikeH(x, z) { const d = dikeD(x, z); return -0.12 + (0.3 + 0.05 * vnois
 function countryGround(x, z) {
   if (Math.abs(z - riverZ(x)) < 5) return -0.35;
   if (Math.hypot(x - POND.x, z - POND.z) < POND_R) return -0.25;
+  if (ditchS(x, z) < DITCH.w + 1.3) return ditchH(x, z);
   const w = Math.abs(z - roadZ(x)), road = w < 3.95 ? roadH(w) : -1;
+  const ld = landMin(x, z), land = ld < 1.6 ? lerp(0.04, -0.14, smooth(-1.2, 1.5, ld)) : -1;
   const base = riceFree(x, z) && Math.hypot(x - DOOR2.x, z - DOOR2.z) >= 3.5 ? 0.04 : Math.max(-0.12, dikeH(x, z));
-  return Math.max(base, road);
+  return Math.max(ld < 1.6 ? land : base, road, ld >= 0 && ld < 1.6 ? Math.max(-0.12, dikeH(x, z)) : -1);
 }
 const warp = (x, z) => [x + 5 * Math.sin(z / 27) + 2 * Math.sin(z / 9), z + 4 * Math.sin(x / 33 + 1.3)];
 function nearDike(x, z) { const [u, v] = warp(x, z), fu = ((u % 14) + 14) % 14, fv = ((v % 10) + 10) % 10; return fu < 0.45 || fu > 13.55 || fv < 0.45 || fv > 9.55; }
@@ -4822,11 +4843,42 @@ function buildCountry() {
     b.use(MT.GEN);
   }
   for (let x = -200; x < 200; x += 0.9) for (const sd of [-1, 1]) { const w = 2.2 + r(); tuft(s, x + (r() - 0.5), roadH(w) - 0.02, roadZ(x) + sd * w, 0.2 + r() * 0.2, r); }
-  // village and school land
-  b.use(MT.GRASS);
-  for (const R2 of [VILLAGE_R, SCHOOL_R]) for (let x = R2[0]; x < R2[2]; x += 4) for (let z = R2[1]; z < R2[3]; z += 4) {
-    const w = Math.min(4, R2[2] - x), d = Math.min(4, R2[3] - z), g = vnoise(x / 11, z / 11, 11);
-    b.box(x + w / 2, -0.06, z + d / 2, w, 0.2, d, grassB.clone().multiplyScalar(0.6), grassB.clone().lerp(grassA, smooth(0.25, 0.75, g)));
+  // village and school land: one soft heightfield per area with a rounded, irregular muddy bank into the paddies
+  {
+    const cs = MOBILE ? 1.4 : 1.0, P = [], Cc = [], Tt = [], I = [], mud = C('#4d3d2b'), cc = C('#000000');
+    for (const R2 of [VILLAGE_R, SCHOOL_R]) {
+      const X0 = R2[0] - 6, Z0 = R2[1] - 6, nx = Math.ceil((R2[2] - R2[0] + 12) / cs) + 1, nz = Math.ceil((R2[3] - R2[1] + 12) / cs) + 1, vid = new Int32Array(nx * nz).fill(-1);
+      const vert = (i, j) => {
+        const k = j * nx + i; if (vid[k] >= 0) return vid[k];
+        const x = X0 + i * cs, z = Z0 + j * cs, d = landD(x, z, R2), h = d < -1.2 ? 0.04 + 0.012 * (vnoise(x / 3, z / 3, 55) - 0.5) : lerp(0.04, -0.16, smooth(-1.2, 1.5, d));
+        const g = vnoise(x / 11, z / 11, 11);
+        cc.copy(grassB).lerp(grassA, smooth(0.25, 0.75, g)).multiplyScalar(0.9 + 0.2 * vnoise(x / 2, z / 2, 57)).lerp(mud, smooth(-0.6, 0.9, d));
+        P.push(x, h, z); Cc.push(cc.r, cc.g, cc.b); Tt.push(MT.GRASS); return (vid[k] = P.length / 3 - 1);
+      };
+      for (let j = 0; j < nz - 1; j++) for (let i = 0; i < nx - 1; i++) {
+        if (landD(X0 + (i + 0.5) * cs, Z0 + (j + 0.5) * cs, R2) > 1.9) continue;
+        const a = vert(i, j), bq = vert(i + 1, j), cq = vert(i + 1, j + 1), d = vert(i, j + 1); I.push(a, d, cq, a, cq, bq);
+      }
+    }
+    // the ditch: muddy channel with grassy lips
+    {
+      const X0 = DITCH.x0 - 3, Z0 = DITCH.z - 4.5, c2 = 0.33, nx = Math.ceil((DITCH.x1 - DITCH.x0 + 6) / c2) + 1, nz = Math.ceil(9 / c2) + 1, vid = new Int32Array(nx * nz).fill(-1);
+      const mud2 = C('#3b2f22'), wet = C('#55432f');
+      const vert = (i, j) => {
+        const k = j * nx + i; if (vid[k] >= 0) return vid[k];
+        const x = X0 + i * c2, z = Z0 + j * c2, h = ditchH(x, z), t = smooth(-0.1, 0.05, h);
+        cc.copy(mud2).lerp(wet, smooth(-0.5, -0.15, h)).lerp(grassB, t * 0.8).multiplyScalar(0.88 + 0.24 * vnoise(x / 0.9, z / 0.9, 63));
+        P.push(x, h, z); Cc.push(cc.r, cc.g, cc.b); Tt.push(MT.GRASS); return (vid[k] = P.length / 3 - 1);
+      };
+      for (let j = 0; j < nz - 1; j++) for (let i = 0; i < nx - 1; i++) {
+        if (ditchS(X0 + (i + 0.5) * c2, Z0 + (j + 0.5) * c2) > DITCH.w + 1.4) continue;
+        const a = vert(i, j), bq = vert(i + 1, j), cq = vert(i + 1, j + 1), d = vert(i, j + 1); I.push(a, d, cq, a, cq, bq);
+      }
+    }
+    const g = new T.BufferGeometry();
+    g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('color', new T.Float32BufferAttribute(Cc, 3)); g.setAttribute('aMt', new T.Float32BufferAttribute(Tt, 1));
+    g.setIndex(I); g.computeVertexNormals();
+    const lm = new T.Mesh(g, MAT.v); lm.receiveShadow = true; W.add(lm);
   }
   // cottages: white walls, grey-green roofs, hedges, barrels
   const cottage = (cx, cz, len, dep, cup) => {
@@ -4940,6 +4992,22 @@ function buildCountry() {
   riceField();
   W.add(b.mesh(MAT.v), s.mesh(MAT.v2), leafMesh());
   const paddy = new T.Mesh(new T.PlaneGeometry(1400, 1400).rotateX(-Math.PI / 2), waterMat('#3d4a2c', '#6f7d52', { opacity: 0.94, wave: 0.45 }));
+  // no paddy water over the ditch: it has its own, lower water (half of it bailed out)
+  paddy.material.fragmentShader = paddy.material.fragmentShader.replace('void main(){', `void main(){
+    { float dz = vW.z - (${DITCH.z.toFixed(2)} + 0.7 * sin(vW.x / 3.2)); float dx = max(0.0, max(${DITCH.x0.toFixed(1)} - vW.x, vW.x - ${DITCH.x1.toFixed(1)})); if (length(vec2(dx, dz)) < ${(DITCH.w + 0.7).toFixed(2)}) discard; }`);
+  {
+    const dw = waterMat('#3f3322', '#6e5c40', { opacity: 0.88, wave: 0.7 }), lw = waterMat('#3a2c1d', '#5f4b33', { opacity: 0.8, wave: 0.25 });
+    const strip = (xa, xb, y, hw, m) => { const q = new B(); for (let x = xa; x < xb - 0.01; x += 0.5) { const x2 = Math.min(x + 0.5, xb), z0 = ditchZ(x), z1 = ditchZ(x2), c = C('#ffffff');
+      q.tri(V3(x, y, z0 - hw), V3(x2, y, z1 + hw), V3(x2, y, z1 - hw), c); q.tri(V3(x, y, z0 - hw), V3(x, y, z0 + hw), V3(x2, y, z1 + hw), c); }
+      const mm = q.mesh(m, false); mm.material.side = T.DoubleSide; W.add(mm); };
+    strip(DITCH.x0 - 0.6, -5.4, -0.16, 1.15, dw); strip(1.6, DITCH.x1 + 0.6, -0.16, 1.15, dw); strip(-5.6, 1.7, -0.43, 0.9, lw);
+    // two mud dams (be bờ) closing off the stretch being bailed
+    b.use(MT.SOIL);
+    for (const dx of [-5.5, 1.5]) for (let k = -2; k <= 2; k++) b.blob(dx + (Math.random() - 0.5) * 0.12, -0.2, ditchZ(dx) + k * 0.42, 0.34, 0.3, 0.3, C('#5a4633'), C('#3a2c1e'), 3 + k, 0.45);
+    b.use(MT.GEN);
+    // a gàu sòng-style basket and a bamboo basket (rổ) left on the bank
+    b.use(MT.STRAW).cyl(V3(-1.2, 0.02, ditchZ(-1.2) + 1.6), V3(-1.2, 0.2, ditchZ(-1.2) + 1.6), 0.26, 0.2, C('#a88a52'), C('#c4a868'), 14); b.use(MT.GEN);
+  }
   paddy.position.y = -0.02; paddy.receiveShadow = true; W.add(paddy);
   S.paddy = paddy;
   const wm = waterMat('#1d4a48', '#4f8a78', { opacity: 0.85 });
@@ -4947,7 +5015,8 @@ function buildCountry() {
   const rv = new B(); for (let x = -260; x < 260; x += 4) { const z0 = riverZ(x), z1 = riverZ(x + 4), p = [V3(x, 0, z0 - 5), V3(x + 4, 0, z1 - 5), V3(x + 4, 0, z1 + 5), V3(x, 0, z0 + 5)]; rv.tri(p[0], p[2], p[1], C('#ffffff')); rv.tri(p[0], p[3], p[2], C('#ffffff')); }
   const rvm = rv.mesh(waterMat('#24545a', '#5b8f84', { opacity: 0.9, wave: 1.2 }), false); rvm.material.side = T.DoubleSide; W.add(rvm);
   GRASS.build('country', -130, -100, 270, (x, z) => {
-    if (!riceFree(x, z)) return nearDike(x, z) ? 0.8 : 0;
+    { const ds = ditchS(x, z); if (ds < DITCH.w + 0.15) return 0; if (ds < DITCH.w + 1.3) return 0.9; }
+    if (!riceFree(x, z)) return nearDike(x, z) || landMin(x, z) < 1.4 ? 0.8 : 0;
     if (Math.abs(z - roadZ(x)) < 2.4) return 0;
     if (Math.hypot(x - POND.x, z - POND.z) < POND_R + 0.6 || Math.abs(z - riverZ(x)) < 5.8) return 0;
     if (Math.hypot(x - DOOR2.x, z - DOOR2.z) < 1.6 || Math.hypot(x - MARBLES.x, z - MARBLES.z) < 2.6) return 0;
@@ -5148,6 +5217,7 @@ function updateQuest() {
     if (!pr.mem.includes(1)) todo.push([V3(31.4, 0.3, 14.6), 'Tìm ký ức “Con thuyền giấy” ở mép ao sen, phía bên kia con đường đất.', 'mem1']);
     if (!pr.mem.includes(2)) todo.push([V3(29.6, 2.3, -16.2), 'Tìm ký ức “Chiếc đèn ông sao cũ” treo trước hiên ngôi nhà đầu làng.', 'mem2']);
     if (!pr.mem.includes(3)) todo.push([V3(-42, 0.9, -20), 'Tìm ký ức “Cuốn vở cũ” trên chiếc bàn học ở sân trường cũ, có cây phượng đỏ.', 'mem3']);
+    if (!pr.mem.includes(4)) todo.push([V3(-4.5, 0.6, ditchZ(-4.5)), 'Nghe tiếng lũ trẻ í ới ở con mương giữa đồng. Lại gần xem chúng be bờ tát nước bắt cá.', 'mem4']);
     if (!pr.marbles) todo.push([MARBLES.clone().add(V3(0, 0.5, 0)), 'Dưới gốc cây đa đầu làng, lũ trẻ để lại một ván bắn bi. Nhấn E để chơi.']);
     if (!pr.kite) todo.push([KITE_A.clone().add(V3(0, 0.5, 0)), 'Có một con diều buộc ở cọc tre ven đường. Ra đó thả diều, giữ diều bay cao 25 giây.']);
     if (pr.lantern === null) todo.push([LANTERN_T.clone().add(V3(0, 0.9, 0)), 'Trên chiếc bàn trước hiên nhà cuối làng có sẵn nan tre và giấy kính. Hãy làm một chiếc đèn ông sao.']);
@@ -5174,9 +5244,9 @@ function updateHud() {
   $('hud').style.display = show ? '' : 'none';
   if (!show) return;
   setText('obj', `${guide.head}\n${guide.step}\n${S.guide ? dirLine() : '(Chỉ dẫn đang tắt — nhấn G để bật)'}`);
-  setText('mem', `Ký ức  ${pr.mem.length}/4`);
+  setText('mem', `Ký ức  ${pr.mem.length}/${MEM.length}`);
   const tk = (b) => (b ? '[x]' : '[  ]');
-  setText('journal', S.journal ? `NHIỆM VỤ  (J ẩn/hiện)\nPhố Cũ\n${tk(pr.key)} Tìm chiếc chìa khóa\n${tk(pr.door)} Mở cánh cửa cổ\nChương 1 — Mùa Hè Bất Tận\n${tk(pr.mem.includes(0))} Ký ức: Cuộn băng cát-sét\n${tk(pr.fish >= 3)} Câu được 3 con cá (${Math.min(pr.fish, 3)}/3)\n${tk(pr.mem.includes(1))} Ký ức: Con thuyền giấy\n${tk(pr.mem.includes(2))} Ký ức: Chiếc đèn ông sao cũ\n${tk(pr.mem.includes(3))} Ký ức: Cuốn vở cũ\n${tk(pr.marbles)} Trò chơi: Bắn bi\n${tk(pr.kite)} Trò chơi: Thả diều\n${tk(pr.lantern !== null)} Trò chơi: Làm đèn ông sao${STORY.journal()}` : '');
+  setText('journal', S.journal ? `NHIỆM VỤ  (J ẩn/hiện)\nPhố Cũ\n${tk(pr.key)} Tìm chiếc chìa khóa\n${tk(pr.door)} Mở cánh cửa cổ\nChương 1 — Mùa Hè Bất Tận\n${tk(pr.mem.includes(0))} Ký ức: Cuộn băng cát-sét\n${tk(pr.fish >= 3)} Câu được 3 con cá (${Math.min(pr.fish, 3)}/3)\n${tk(pr.mem.includes(1))} Ký ức: Con thuyền giấy\n${tk(pr.mem.includes(2))} Ký ức: Chiếc đèn ông sao cũ\n${tk(pr.mem.includes(3))} Ký ức: Cuốn vở cũ\n${tk(pr.mem.includes(4))} Ký ức: Tát mương bắt cá\n${tk(pr.marbles)} Trò chơi: Bắn bi\n${tk(pr.kite)} Trò chơi: Thả diều\n${tk(pr.lantern !== null)} Trò chơi: Làm đèn ông sao${STORY.journal()}` : '');
   $('journal').style.display = S.journal ? '' : 'none';
   $('help').style.display = S.help ? '' : 'none';
 }
@@ -5824,6 +5894,7 @@ const STORY = (() => {
       S.inter.push({ kind: 'guava', p: V3(GUAVA.x, 1.0, GUAVA.z + 1.6), r: 2.8 });
       A.kids = [0, 1, 2].map((i) => { const k = buildKid(i); k.pos.set(BANYAN.x - 1.2 + i * 1.2, 0, BANYAN.z - 2.2); k.R.root.visible = false; W.add(k.R.root); return k; });
       A.ghost = buildGhost(); A.ghost.g.visible = false; W.add(A.ghost.g);
+      A.ditch = buildDitchScene();
       A.flies = [];
       const fmat = new T.PointsMaterial({ color: 0xd8ff7a, size: 0.22, map: glowTex, transparent: true, opacity: 0.9, blending: T.AdditiveBlending, depthWrite: false });
       FIRE.forEach((c, i) => {
@@ -5944,6 +6015,7 @@ const STORY = (() => {
     mem1: { title: 'Ký ức: Con thuyền giấy', ways: [[V3(31.4, 0.1, 14.6), 'Gấp từ một trang vở bài tập. Nó vẫn nằm ở mép ao sen,\nnhư đang chờ một cơn mưa rào mùa hạ.']], hint: 'Ao sen ở phía bên kia con đường đất.' },
     mem2: { title: 'Ký ức: Chiếc đèn ông sao cũ', ways: [[V3(29.6, 2.3, -16.2), 'Ngôi sao giấy kính đỏ từ đêm Trung thu năm nào,\nvẫn treo trước hiên một ngôi nhà.']], hint: 'Ngôi nhà đầu xóm, ngay cạnh nhà bà Tư.' },
     mem3: { title: 'Ký ức: Cuốn vở cũ', ways: [[V3(-42, 0.9, -20), 'Dưới tán phượng đỏ của sân trường cũ,\ncó một cuốn vở vẫn còn nắn nót tên bạn trên bìa.']], hint: 'Trường học nằm ở phía tây làng.' },
+    mem4: { title: 'Ký ức: Tát mương bắt cá', ways: [[V3(-4.5, 0.4, ditchZ(-4.5)), 'Giữa đồng có tiếng í ới, tiếng gàu nước vỗ ì oạp.\nLũ trẻ trong xóm lại rủ nhau ra mương bắt cá rồi.']], hint: 'Con mương nằm giữa đồng lúa, giữa sân trường cũ và xóm nhà.' },
     guava: { title: 'Cây ổi nhà bà Tư', ways: [[V3(GUAVA.x, 2.6, GUAVA.z), 'Cây ổi sau nhà bà Tư đang trĩu quả, quả nào cũng to và thơm lừng...']], hint: '...nhưng con Vàng nhà bà thì chẳng hiền chút nào.' },
     fire: { title: 'Lọ đom đóm', ways: [[null, 'Đêm xuống, đom đóm bay ra lập lòe khắp đồng.\nNgày xưa, đứa trẻ nào cũng có một lọ đom đóm cạnh gối.']], hint: 'Tìm đủ 8 đàn đom đóm quanh ao, bờ ruộng và bụi tre.' },
   };
@@ -5967,7 +6039,90 @@ const STORY = (() => {
   }
 
   // ---------- per-frame ----------
+
+  // ---------- ký ức: lũ trẻ be bờ tát nước bắt cá dưới mương ----------
+  const DC = V3(-4.5, 0, ditchZ(-4.5));
+  function buildDitchScene() {
+    const D = { kids: [0, 1, 2].map((i) => buildKid(i)), fish: [], drops: [], lift: 0, ph: 0, prevU: 0 };
+    D.kids.forEach((k) => { const ch = k.R.arms[1].hand.children; if (ch.length) ch[ch.length - 1].visible = false; W.add(k.R.root); });   // no sticks today
+    // the bailing bucket (gàu) and its two ropes
+    const gm = cmat('#8a6a3e', MT.STRAW, { side: T.DoubleSide });
+    D.bucket = grp(W, 0, 0, 0);
+    mesh(D.bucket, new T.CylinderGeometry(0.2, 0.11, 0.2, 14, 1, true), gm);
+    mesh(D.bucket, new T.CircleGeometry(0.11, 12), gm, 0, -0.1, 0, 1, 1, 1, Math.PI / 2);
+    D.water = mesh(D.bucket, new T.CircleGeometry(0.17, 14), new T.MeshStandardMaterial({ color: 0x5a4a32, roughness: 0.2 }), 0, 0.04, 0, 1, 1, 1, -Math.PI / 2);
+    const lg = new T.BufferGeometry(); lg.setAttribute('position', new T.BufferAttribute(new Float32Array(9 * 3), 3));
+    D.rope = new T.Line(lg, new T.LineBasicMaterial({ color: 0xcdb98c })); D.rope.frustumCulled = false; W.add(D.rope);
+    // splash drops
+    const pg = new T.BufferGeometry(), pp = new Float32Array(90 * 3); pg.setAttribute('position', new T.BufferAttribute(pp, 3));
+    D.spray = new T.Points(pg, new T.PointsMaterial({ color: 0xcfc2a2, size: 0.07, transparent: true, opacity: 0.85, depthWrite: false })); D.spray.frustumCulled = false; W.add(D.spray);
+    for (let i = 0; i < 90; i++) D.drops.push({ p: V3(0, -9, 0), v: V3(), life: 0 });
+    // fish flapping in the mud (cá rô, cá diếc)
+    const fm = cmat('#6f6a4a', MT.SKIN, { roughness: 0.25, metalness: 0.3 });
+    for (let i = 0; i < 4; i++) {
+      const f = grp(W, 0, 0, 0); mesh(f, SPH2, fm, 0, 0, 0, 0.09, 0.035, 0.028);
+      const tail = new T.BufferGeometry(); tail.setAttribute('position', new T.Float32BufferAttribute([-0.08, 0, 0, -0.15, 0.04, 0, -0.15, -0.04, 0], 3)); tail.computeVertexNormals();
+      mesh(f, tail, cmat('#5a553a', MT.SKIN, { side: T.DoubleSide }));
+      D.fish.push({ g: f, base: V3(-4.6 + i * 1.3 + Math.random() * 0.5, -0.43, 0), t: Math.random() * 3, jump: 0, yaw: Math.random() * TAU });
+    }
+    D.fish.forEach((f) => (f.base.z = ditchZ(f.base.x) + (Math.random() - 0.5) * 0.8));
+    D.held = mesh(D.kids[2].R.arms[0].hand, SPH2, fm, 0, -0.08, 0.05, 0.1, 0.04, 0.03); D.held.visible = false;
+    return D;
+  }
+  function crouch(R, k) { for (const L of R.legs) { L.th.rotation.x = -1.5 * k; L.kn.rotation.x = 2.2 * k; L.an.rotation.x = -0.6 * k; } R.hips.position.y = R.L.hip * (1 - 0.48 * k); R.spine.rotation.x = 0.55 * k; }
+  function updDitch(dt) {
+    const D = A.ditch; if (!D) return;
+    D.ph += dt * 2.3;
+    const u = 0.5 + 0.5 * Math.sin(D.ph), rising = Math.cos(D.ph) > 0;
+    const bx = lerp(-3.9, -6.9, u), bz = ditchZ(bx), by = lerp(-0.4, 0.42, u * u) + 0.15 * Math.sin(Math.PI * u);
+    D.bucket.position.set(bx, by, bz); D.bucket.rotation.z = u > 0.82 && rising ? -2.1 * smooth(0.82, 1, u) : u > 0.82 ? -2.1 * smooth(0.82, 1, u) * 0.6 : 0;
+    D.water.visible = !(u > 0.9);
+    if (rising && u > 0.88 && D.prevU <= 0.88) { Snd.sfx('splash'); let n = 0; for (const d of D.drops) if (d.life <= 0 && n < 26) { n++; d.life = 1.2; d.p.set(bx - 0.1, by + 0.08, bz + (Math.random() - 0.5) * 0.3); d.v.set(-1.6 - Math.random() * 1.6, 1.2 + Math.random() * 1.4, (Math.random() - 0.5) * 1.2); } }
+    if (!rising && u < 0.08 && D.prevU >= 0.08) Snd.sfx('splash');
+    D.prevU = u;
+    const pa = D.spray.geometry.attributes.position;
+    D.drops.forEach((d, i) => { if (d.life > 0) { d.life -= dt; d.v.y -= 9.8 * dt; d.p.addScaledVector(d.v, dt); if (d.p.y < -0.16) d.life = 0; } pa.setXYZ(i, d.p.x, d.life > 0 ? d.p.y : -9, d.p.z); });
+    pa.needsUpdate = true;
+    // two kids on opposite banks swing the bucket by its ropes
+    const hands = [];
+    D.kids.slice(0, 2).forEach((k, i) => {
+      const R = k.R, sd = i ? -1 : 1, x = -5.2, z = ditchZ(x) + sd * 1.3;
+      R.root.position.set(x, S.ground(x, z), z); R.root.rotation.y = sd > 0 ? Math.PI : 0;
+      for (const L of R.legs) { L.th.rotation.x = -0.35; L.kn.rotation.x = 0.6; L.an.rotation.x = -0.25; }
+      R.hips.position.y = R.L.hip * 0.9; R.spine.rotation.x = 0.5 * (1 - u) + 0.1;
+      for (const arm of R.arms) { arm.sh.rotation.set(-0.5 - 1.1 * u, 0, arm.s * 0.15); arm.el.rotation.x = -0.25; }
+      R.head.rotation.x = 0.3 * (1 - u);
+      const h = V3(); R.arms[0].hand.getWorldPosition(h); hands.push(h);
+    });
+    const rp = D.rope.geometry.attributes.position, rim = [V3(bx, by + 0.1, bz + 0.2), V3(bx, by + 0.1, bz - 0.2)];
+    [[hands[0], rim[0]], [hands[1], rim[1]]].forEach(([a, b2], j) => { for (let q = 0; q < 4; q++) { const t = q / 3, p = a.clone().lerp(b2, t); p.y -= Math.sin(Math.PI * t) * 0.06; rp.setXYZ(j * 4 + q, p.x, p.y, p.z); } });
+    rp.setXYZ(8, rim[1].x, rim[1].y, rim[1].z); rp.needsUpdate = true;
+    // the third kid wades in the mud, groping for fish
+    { const k = D.kids[2], R = k.R, x = -1.6, z = ditchZ(x) + 0.15;
+      R.root.position.set(x, -0.5, z); R.root.rotation.y = -1.2 + Math.sin(S.t * 0.4) * 0.4; crouch(R, 0.85);
+      const lifting = D.lift > 0; D.lift = Math.max(0, D.lift - dt); D.held.visible = lifting;
+      for (const arm of R.arms) { arm.sh.rotation.set(lifting ? -2.6 + Math.sin(S.t * 10) * 0.15 : -0.9 + Math.sin(S.t * 3 + arm.s) * 0.25, 0, arm.s * 0.2); arm.el.rotation.x = lifting ? -0.2 : -0.6; }
+      if (lifting) { R.spine.rotation.x = 0.1; R.hips.position.y = R.L.hip * 0.7; }
+    }
+    for (const f of D.fish) {
+      f.t -= dt;
+      if (f.t <= 0 && f.jump <= 0) { f.jump = 0.45; f.t = 0.6 + Math.random() * 2.2; f.yaw += (Math.random() - 0.5) * 2; if (d2(P.pos, DC) < 16 && Math.random() < 0.35) Snd.sfx('splash'); }
+      const j = f.jump > 0 ? Math.sin((1 - f.jump / 0.45) * Math.PI) : 0; f.jump = Math.max(0, f.jump - dt);
+      f.g.position.set(f.base.x, f.base.y + 0.03 + j * 0.22, f.base.z); f.g.rotation.set(Math.sin(S.t * 18) * 0.5 * (j > 0 ? 1 : 0.3), f.yaw, j * 2.5);
+    }
+    // getting close plays the memory
+    if (!ev().ditch && S.mode === 'explore' && !act && !cut && d2(P.pos, DC) < 10) {
+      const k2 = () => D.kids[2].R.root.position;
+      play([
+        { dur: 4.6, cam: [DC.clone().add(V3(7, 3.6, 7)), DC.clone().add(V3(4.2, 2.3, 4.6))], look: [DC.clone().add(V3(-0.5, 0, 0))], text: 'Trưa hè, dưới con mương giữa đồng,\nlũ trẻ đắp bùn be bờ chặn hai đầu...', start: () => Snd.sfx('laugh') },
+        { dur: 4.4, camf: (e) => DC.clone().add(V3(Math.cos(0.5 + e * 0.9) * 3.4 - 1, 1.2 + e * 0.3, Math.sin(0.5 + e * 0.9) * 3.4)), lookf: () => D.bucket.position.clone().add(V3(0, 0.2, 0)), fov: 44, text: '...rồi hai đứa cầm hai đầu dây gàu, nhịp nhàng tát từng gàu nước qua bờ.' },
+        { dur: 4.0, cam: [() => k2().clone().add(V3(1.6, 1.1, 1.4))], look: [() => k2().clone().add(V3(0, 0.45, 0))], fov: 40, text: 'Nước cạn dần... một con cá rô quẫy lên trong bùn.\n“Bắt được rồi! Tụi bay ơi, cá to lắm!”', start: () => { D.lift = 4.2; Snd.sfx('laugh'); Snd.sfx('splash'); } },
+        { dur: 4.0, cam: [DC.clone().add(V3(3, 4.5, 6)), at(0, 2.2, 4.5)], look: [DC.clone(), at(0, 1, 0)], text: 'Bùn bết tận mặt, mà chẳng đứa nào thấy bẩn.' },
+      ], () => { ev().ditch = true; if (!pr.mem.includes(4)) pr.mem.push(4); toast('Tìm thấy ký ức: ' + MEM[4].name + '\n' + MEM[4].text); Snd.sfx('chime'); save(); });
+    }
+  }
   function updateCountry(dt) {
+    updDitch(dt);
     const dog = A.dog; if (!dog) return;
     ghostCD = Math.max(0, ghostCD - dt);
     if (!act && !ev().ghost && S.night > 0.5) { const db = d2(P.pos, BANYAN); fearT = 0.75 * smooth(16, 5.5, db); if (db < 11 && Math.random() < dt * 0.35) Snd.sfx('whisper'); }
