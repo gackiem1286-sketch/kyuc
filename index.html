@@ -123,7 +123,7 @@ body[data-mode=explore] #tTop{display:flex}
 body[data-mode=explore] #joy,body[data-mode=explore] #tRight{display:block}
 body[data-mode=explore] #tRight{display:grid}
 body[data-mode^=game] #tGame{display:flex}
-body[data-mode^=game] #tGame .all,body[data-mode="game marbles"] #tGame .marbles,body[data-mode="game kite"] #tGame .kite,body[data-mode="game bike"] #tGame .bike,body[data-mode="game lantern"] #tGame .lantern{display:inline-block}
+body[data-mode^=game] #tGame .all,body[data-mode="game marbles"] #tGame .marbles,body[data-mode="game kite"] #tGame .kite,body[data-mode="game bike"] #tGame .bike,body[data-mode="game ga"] #tGame .ga,body[data-mode="game lon"] #tGame .lon,body[data-mode="game lantern"] #tGame .lantern{display:inline-block}
 body.touch #help{display:none!important}
 body.touch #mini{top:calc(54px + env(safe-area-inset-top));bottom:auto;left:12px;right:12px;flex-direction:column-reverse}
 body.touch #miniText{font-size:12.5px;line-height:1.45;padding:8px 12px}
@@ -160,8 +160,8 @@ body.touch #qBtn{font-size:11.5px;padding:5px 10px}
     <div id="gPad">
       <button class="g marbles pq" data-k="KeyQ">⟲ Đi vòng</button>
       <button class="g marbles pe" data-k="KeyE">Đi vòng ⟳</button>
-      <button class="g marbles kite bike pa" data-k="KeyA">‹ Trái</button>
-      <button class="g marbles kite bike pd" data-k="KeyD">Phải ›</button>
+      <button class="g marbles kite bike ga lon pa" data-k="KeyA">‹ Trái</button>
+      <button class="g marbles kite bike ga lon pd" data-k="KeyD">Phải ›</button>
     </div>
     <div id="gCol">
       <button class="g lantern" data-k="Digit1" style="background:rgba(242,56,42,.75)">Đỏ</button>
@@ -2728,6 +2728,8 @@ const Snd = {
     if (kind === 'sting') { this.tone(55, t, 2.6, 0.3, 'sine', false, this.out); [233, 247, 262, 277, 311].forEach((f, i) => this.tone(f, t + i * 0.01, 1.8, 0.045, 'triangle', true, this.out)); this.burst(t, 1.3, 0.16, 2800, 0.5, 'highpass'); }
     if (kind === 'boo') { this.sweep(t, 0.9, 230, 130, 0.2, 'sawtooth', 900); this.burst(t, 0.7, 0.22, 600, 0.6, 'lowpass'); this.sfx('sting'); }
     if (kind === 'drum') for (let i = 0; i < 3; i++) { this.sweep(t + i * 0.42, 0.55, 165, 62, 0.5, 'sine', 500); this.burst(t + i * 0.42, 0.07, 0.2, 700, 0.8, 'lowpass'); }
+    if (kind === 'crow') { [[0, 0.16, 620, 880], [0.2, 0.14, 860, 940], [0.38, 0.16, 900, 1120], [0.58, 0.75, 1120, 640]].forEach(([a, d, f0, f1]) => { this.sweep(t + a, d, f0, f1, 0.05, 'sawtooth', 2600); this.sweep(t + a, d, f0 * 2, f1 * 2, 0.018, 'triangle', 4200); }); }
+    if (kind === 'can') { const f = 1500 + Math.random() * 900; this.tone(f, t, 0.16, 0.05, 'triangle', false, this.out); this.tone(f * 1.47, t, 0.1, 0.035, 'square', false, this.out); this.burst(t, 0.05, 0.14, 3200, 1.2); }
     if (kind === 'bell') for (let i = 0; i < 2; i++) { this.tone(2093, t + i * 0.16, 0.5, 0.07, 'sine', false, this.out); this.tone(2637, t + i * 0.16, 0.35, 0.04, 'sine', false, this.out); }
     if (kind === 'clapp') { this.burst(t, 0.09, 0.4, 1500, 0.7); this.burst(t + 0.012, 0.06, 0.25, 2600, 0.8); }
     if (kind === 'laugh') for (let k = 0; k < 3; k++) for (let i = 0; i < 6; i++) { const f = 480 + k * 90 + Math.random() * 80, tt = t + k * 0.09 + i * 0.15; this.sweep(tt, 0.1, f, f * 0.78, 0.045, 'triangle', 3000); }
@@ -5867,7 +5869,7 @@ const LIFE = (() => {
   // ----- poultry -----
   const BIRD = {
     mai: { a: '#a8703a', b: '#6e4522', c: '#c98d4e', comb: 0.6, tail: 0.5, k: 1 }, den: { a: '#2f2d30', b: '#1d1b1d', c: '#5a4a35', comb: 0.6, tail: 0.5, k: 1 }, trang: { a: '#efe8da', b: '#cfc4b0', c: '#fbf6ea', comb: 0.7, tail: 0.5, k: 1 },
-    trong: { a: '#a33a1c', b: '#23251f', c: '#e09a34', comb: 1.5, tail: 1.6, k: 1.25, cock: true }, con: { a: '#f2cf5c', b: '#d9ae3f', c: '#f7dd7c', comb: 0, tail: 0.1, k: 0.4 },
+    trong: { a: '#a33a1c', b: '#23251f', c: '#e09a34', comb: 1.5, tail: 1.6, k: 1.25, cock: true }, ogay: { a: '#26272b', b: '#121316', c: '#7a2f1e', comb: 1.5, tail: 1.6, k: 1.25, cock: true }, xam: { a: '#8d9094', b: '#4a4d52', c: '#d8d4c6', comb: 1.5, tail: 1.6, k: 1.25, cock: true }, chuoi: { a: '#e6d9a8', b: '#8a6a3a', c: '#f4e8b8', comb: 1.5, tail: 1.6, k: 1.25, cock: true }, con: { a: '#f2cf5c', b: '#d9ae3f', c: '#f7dd7c', comb: 0, tail: 0.1, k: 0.4 },
     vit: { a: '#efe9dc', b: '#d5ccb8', c: '#fbf8ee', duck: true, tail: 0.3, k: 1.15 }, vitn: { a: '#7d5f40', b: '#4f3b28', c: '#8f7048', duck: true, tail: 0.3, k: 1.1 }, vitc: { a: '#f0cd58', b: '#caa03a', c: '#f6da74', duck: true, tail: 0.1, k: 0.45 },
   };
   function bird(kind) {
@@ -6068,14 +6070,14 @@ const LIFE = (() => {
     }
     for (const q of smoke) { q.u = (q.u + dt * 0.055) % 1; const u = q.u, h = q.h; q.s.position.set(h.cx + h.len * 0.3 + u * u * 3.4 + Math.sin(u * 9 + h.cx) * 0.25, h.top + 0.25 + u * 5.2, h.cz - 0.4 + u * 1.1); q.s.scale.setScalar(0.5 + u * 2.6); q.s.material.opacity = 0.17 * smooth(0, 0.12, u) * (1 - smooth(0.45, 1, u)) * lerp(1, 0.35, S.night); }
   }
-  return { build, update, boatMesh: () => { const m = new T.Mesh(boatGeo(1), LM2); m.castShadow = m.receiveShadow = true; return m; }, get list() { return L; }, get boats() { return boats; } };
+  return { build, update, bird, BIRD, boatMesh: () => { const m = new T.Mesh(boatGeo(1), LM2); m.castShadow = m.receiveShadow = true; return m; }, get list() { return L; }, get boats() { return boats; } };
 })();
 // ---------- tương tác tự do: cưỡi trâu bò, đạp xe, chèo thuyền, ôm gà, bắt chuyện / rủ đi cùng / làm cùng với từng người ----------
 const ACT = (() => {
   const K = PEOPLE.kit;
   let V = null, SY = null, F = [], held = null, bikes = [], boats = [], lastW = null, foc = null, wave = 0, bow = 0, five = null, pedal = 0;
   const kidNpc = (n) => /^(b\d|g\d|ub|ug|an)/.test(n.key), elder = (n) => /^(om|ow|co\d|thay|m\d|w\d)/.test(n.key);
-  const TIED = new Set(['rong', 'day', 'day2', 'dieu', 'dacau', 'cau', 'vong', 'xe', 'l5a', 'l4b', 'l3a', 'l2c', 'td', 'oaq', 'co4', 'duoi', 'an']);
+  const TIED = new Set(['rong', 'day', 'day2', 'dieu', 'dacau', 'cau', 'vong', 'xe', 'l5a', 'l4b', 'l3a', 'l2c', 'td', 'oaq', 'co4', 'duoi', 'an', 'sanga', 'nemlon']);
   const turnTo = (a, b, k) => { let d = b - a; d = Math.atan2(Math.sin(d), Math.cos(d)); return a + d * k; };
 
   const LANE = { x0: -14.8, z: -9.5, x1: 10.5 }, canRide = () => S.world === 'school' && SCHOOL.ch().bike;      // the straight run where you learn to ride
@@ -6299,6 +6301,7 @@ const ACT = (() => {
   function pose(R, dt) {
     if (R !== kidRig) return; wave = Math.max(0, wave - dt); bow = Math.max(0, bow - dt);
     const A = (i, x, z, e) => { const a = R.arms[i]; a.sh.rotation.set(x, 0, a.s * z); a.el.rotation.set(e, 0, 0); };
+    if (P.thr) { if (P.thr === 1) { A(1, -2.75, 0.15, -0.9); A(0, -1.1, 0.1, -0.2); R.spine.rotation.x -= 0.12; R.spine.rotation.y = -0.35; } else { A(1, -1.15, -0.05, -0.1); A(0, 0.35, 0.2, -0.3); R.spine.rotation.x += 0.22; R.spine.rotation.y = 0.3; } return; }
     if (V) {
       R.root.rotation.z = 0; R.neck.rotation.set(0, 0, 0);
       if (V.type === 'bov') { astride(R, S.t, V.sp); A(0, -0.85, 0.12, -0.45); A(1, V.sp > 3.5 ? -2.3 + Math.sin(S.t * 9) * 0.25 : -0.85, 0.12, -0.45); }
@@ -6321,6 +6324,161 @@ const ACT = (() => {
   return { learnBike, move, interact, pose, update, dismount, get on() { return !!V; }, get busy() { return !!(V || SY); }, get V() { return V; }, get F() { return F; }, get SY() { return SY; }, get held() { return held; }, get focus() { return foc; }, get bikes() { return bikes; }, get boats() { return boats; }, open, mount };
 })();
 window.__actTest = ACT;
+// ---------- trò chơi giờ ra chơi ở Chương 2: chọi gà và ném lon ----------
+const YARD = (() => {
+  const K = PEOPLE.kit, RING = V3(19.6, 0, 9.4), TB = V3(-21.7, 0, 13.5), LINE_X = -17.3, TOP = 0.62;
+  const any = (a) => a[Math.floor(Math.random() * a.length)];
+  let cocks = [], cans = [], playing = null, kids = {};
+  const pads = (l, r, a) => { const q = [document.querySelector('#gPad .pa'), document.querySelector('#gPad .pd'), $('gAct')], o = q.map((e) => e.textContent); [l, r, a].forEach((t, i) => (q[i].textContent = t)); return () => q.forEach((e, i) => (e.textContent = o[i])); };
+  const key = (pc, mb) => (MOBILE ? mb : pc);
+  const speak = (n, t) => VOICE.say(t, n.key, { who: n, seed: n.sd });
+
+  // ----- a fighting cock: the village rooster plus a neck ruff and wings that open -----
+  function cock(kind) {
+    const c = LIFE.bird(kind), col = C(LIFE.BIRD[kind].c), dk = C(LIFE.BIRD[kind].b); c.g.scale.setScalar(1.5);
+    c.ruff = K.prop(c.head, 'ruff' + kind, (b) => { b.use(MT.GEN); for (let i = 0; i < 18; i++) { const a = i / 18 * TAU, s = Math.sin(a), k = Math.cos(a), w = 0.018; b.tri(V3(s * 0.018, 0.075, 0.018 + k * 0.018), V3(s * 0.085 - k * w, 0.0, 0.0 + k * 0.085 + s * w), V3(s * 0.085 + k * w, 0.0, 0.0 + k * 0.085 - s * w), i % 2 ? col : col.clone().lerp(dk, 0.35)); } });
+    c.w = [-1, 1].map((s) => { const p = grp(c.body, s * 0.06, 0.06, 0.03); K.prop(p, 'wing' + kind + s, (b) => { b.use(MT.GEN); for (let i = 0; i < 6; i++) { const t = i / 5, L = 0.2 - 0.05 * Math.abs(t - 0.35), z = 0.05 - t * 0.15; b.tri(V3(0, 0, z + 0.03), V3(0, 0, z - 0.03), V3(s * L, 0.0, z - 0.05 - t * 0.03), i % 2 ? dk : col.clone().lerp(dk, 0.3)); } }); return p; });
+    c.ph = Math.random() * 6; c.pos = V3(); c.yaw = 0; c.y = 0; c.flap = 0; c.rf = 0; c.pitch = 0; c.sp = 0; c.peck = 0; return c;
+  }
+  function draw(c, dt) {
+    c.ph += dt * c.sp * 11; const mv = clamp(c.sp / 0.5, 0, 1), sw = Math.sin(c.ph) * 0.8 * mv, f = c.flap;
+    c.g.position.set(c.pos.x, c.y, c.pos.z); c.g.rotation.set(0, c.yaw, 0); c.body.rotation.x = -c.pitch + c.peck * 0.35; c.head.position.set(0, 0.29 - c.peck * 0.13 + c.pitch * 0.05, 0.13 + c.peck * 0.05 - c.pitch * 0.03 + Math.sin(c.ph * 2) * 0.014 * mv); c.head.rotation.set(c.peck * 1.6 - c.pitch * 0.2 + c.rf * 0.5, Math.sin(S.t * 1.7 + c.ph) * 0.2 * (1 - c.rf), 0);
+    c.legs[0].rotation.x = sw - c.pitch * 1.3; c.legs[1].rotation.x = -sw - c.pitch * 1.0; const rs = 0.45 + 0.75 * c.rf; c.ruff.scale.set(rs, 1, rs); c.w.forEach((w, i) => { const s = i ? 1 : -1; w.visible = f > 0.04; w.rotation.z = s * (0.25 + Math.sin(S.t * 26) * 0.75) * f; w.scale.setScalar(0.4 + 0.6 * f); });
+  }
+
+  // ----- world pieces -----
+  const CR = 0.06, CH = 0.16, CANC = ['#d8483a', '#3f86c8', '#4ca06a', '#e0a93c', '#c9ccc8'];
+  const LAY = [
+    { name: 'Tháp nhỏ', n: 3, p: [[-1, 0], [0, 0], [1, 0], [-0.5, 1], [0.5, 1], [0, 2]] },
+    { name: 'Tháp lớn', n: 4, p: [[-1.5, 0], [-0.5, 0], [0.5, 0], [1.5, 0], [-1, 1], [0, 1], [1, 1], [-0.5, 2], [0.5, 2], [0, 3]] },
+    { name: 'Ba chòi canh', n: 4, p: [[-4.4, 0], [-3.4, 0], [-3.9, 1], [-0.5, 0], [0.5, 0], [0, 1], [3.4, 0], [4.4, 0], [3.9, 1]] },
+  ];
+  const canG = (c) => (b) => { const col = C(c), m = C('#d5d8d6'); b.use(MT.GEN); b.cyl(V3(0, -CH / 2, 0), V3(0, CH / 2, 0), CR, CR, col, col, 16); for (const s of [-1, 1]) { b.cyl(V3(0, s * CH / 2 - 0.006, 0), V3(0, s * CH / 2 + 0.004, 0), CR + 0.003, CR + 0.003, m, m, 16); } b.cyl(V3(0, -0.018, 0), V3(0, 0.03, 0), CR + 0.0015, CR + 0.0015, C('#f4eed9'), C('#f4eed9'), 16); };
+  function stack(lay) {
+    for (const c of cans) W.remove(c.m); cans = lay.p.map(([u, r], i) => { const m = K.prop(W, 'can' + (i % 5), canG(CANC[i % 5])); const p = V3(TB.x, TOP + CH / 2 + r * CH, TB.z + u * CR * 2.08); m.position.copy(p); m.rotation.set(0, i * 1.7, 0); return { m, p, v: V3(), w: V3(), u, r, dyn: false, down: false, rest: 0, sup: r ? lay.p.map((q, k) => [q, k]).filter(([q]) => q[1] === r - 1 && Math.abs(q[0] - u) < 0.6).map(([, k]) => k) : [] }; });
+  }
+  function build() {
+    cocks = []; cans = []; playing = null; kids = {}; const b = new B(), r = rng(77);
+    // sân gà: swept earth inside a low ring of woven bamboo
+    b.use(MT.SOIL).add(G.disc, M(RING.x, 0.02, RING.z, 1.3, 1, 1.3), C('#c49a63')); for (let i = 0; i < 44; i++) { const a = i / 44 * TAU, p = V3(RING.x + Math.cos(a) * 1.32, 0, RING.z + Math.sin(a) * 1.32); b.use(MT.WOODV).cyl(p, p.clone().setY(0.24 + r() * 0.03), 0.014, 0.014, C('#b89f5f'), C('#8a6d3c'), 5); } b.use(MT.STRAW); for (const y of [0.07, 0.14, 0.21]) for (let i = 0; i < 44; i++) { const a = i / 44 * TAU, a2 = (i + 1) / 44 * TAU, q = (k, j) => 1.32 + (j % 2 ? 0.018 : -0.018) * (y > 0.1 && y < 0.2 ? -1 : 1); b.cyl(V3(RING.x + Math.cos(a) * q(a, i), y, RING.z + Math.sin(a) * q(a, i)), V3(RING.x + Math.cos(a2) * q(a2, i + 1), y, RING.z + Math.sin(a2) * q(a2, i + 1)), 0.012, 0.012, C('#c9ac6c'), C('#a8884a'), 5); }
+    // bàn xếp lon, vạch ném
+    b.use(MT.WOODZ).box(TB.x, TOP - 0.02, TB.z, 0.42, 0.04, 1.6, C('#8a5f3a'), C('#a5764a')); for (const s of [-1, 1]) for (const q of [-1, 1]) b.use(MT.WOODV).box(TB.x + q * 0.15, TOP / 2 - 0.02, TB.z + s * 0.68, 0.06, TOP - 0.04, 0.06, C('#7b5636')); b.use(MT.GEN).box(LINE_X, 0.02, TB.z, 0.07, 0.006, 2.4, C('#f3eedd')); S.cols.push(box3(TB.x - 0.21, TB.z - 0.8, TB.x + 0.21, TB.z + 0.8, TOP));
+    b.use(MT.CLOTH).box(TB.x - 1.6, 0.95, TB.z, 0.03, 1.5, 3.0, C('#7d95ab'), C('#a9bccb')); for (const s of [-1, 1]) b.use(MT.WOODV).cyl(V3(TB.x - 1.6, 0, TB.z + s * 1.5), V3(TB.x - 1.6, 1.9, TB.z + s * 1.5), 0.03, 0.035, C('#8a6d3c'), C('#b89f5f'), 6);
+    W.add(b.mesh(MAT.v)); stack(LAY[0]);
+    const A1 = cock('trong'), A2 = cock('ogay'); A1.pos.set(RING.x - 0.45, 0, RING.z); A2.pos.set(RING.x + 0.45, 0, RING.z); cocks = [A1, A2];
+    anim.push({ update(dt) { if (playing === 'ga') return; cocks.forEach((c, i) => { const t = S.t * 0.6 + i * 2.4, s = i ? 1 : -1, u = (t * 0.35) % 1; c.pos.set(RING.x + s * (0.42 + 0.12 * Math.sin(t)), 0, RING.z + Math.sin(t * 0.8) * 0.3); c.yaw = (i ? -Math.PI / 2 : Math.PI / 2) + Math.sin(t) * 0.4; c.sp = Math.abs(Math.cos(t)) * 0.3; c.peck = u > 0.6 ? Math.max(0, Math.sin(S.t * 6)) : 0; c.rf = u < 0.25 ? 1 : 0.1; c.flap = u < 0.12 ? 0.8 : 0; c.pitch = u < 0.12 ? 0.25 : 0; c.y = 0; draw(c, dt || 0.016); }); } });
+    S.inter.push({ kind: 'ga', p: V3(RING.x, 0.8, RING.z + 1.4), r: 2.1 }, { kind: 'lon', p: V3(LINE_X, 0.8, TB.z), r: 1.9 });
+  }
+  function people() {
+    build();
+    { const s = K.scene('sanga', RING.x, RING.z, { far: 55, lines: ['ub2|Gà Tía của tớ bất bại sân trường này đó!', 'ug0|Gáy lên đi Gà Ô ơi!', 'ub1|Con nào bỏ chạy trước là thua nha!'] }); kids.ga = s;
+      [['ub1', -0.95, -1.75], ['ug0', 0.1, -2.0], ['ub2', 1.1, -1.7]].forEach(([k, x, z], i) => K.npc(s, k, RING.x + x, RING.z + z, RING.x, RING.z + 0.4, (n, dt, t) => { const u = (t * 0.13 + i * 0.33) % 1; if (i === 0) K.squat(n.R, 0.4); else K.stand(n.R, 0.22); if (u < 0.3) K.clap(n.R, t); else if (u < 0.5) K.arm(n.R, 1, -1.35 + Math.sin(t * 6) * 0.2, 0.05, -0.2); else { K.arm(n.R, 0, -0.5, 0.0, -0.8); K.arm(n.R, 1, -0.5, 0.0, -0.8); } })); }
+    { const s = K.scene('nemlon', LINE_X + 0.8, TB.z, { far: 55, lines: ['ug2|Ném thấp thôi, trúng hàng dưới là đổ hết!', 'ub0|Tớ hạ được chín lon lận nha!', 'ug2|Dép tớ đâu rồi, ai ném mất tiêu?'] }); kids.lon = s;
+      [['ub0', 1.0, -1.9], ['ug2', 0.6, 1.9]].forEach(([k, x, z], i) => K.npc(s, k, LINE_X + x, TB.z + z, TB.x, TB.z, (n, dt, t) => { const u = (t * 0.16 + i * 0.5) % 1; K.stand(n.R, 0.06); if (u < 0.22) { const q = u / 0.22; K.arm(n.R, 1, q < 0.6 ? -2.7 : lerp(-2.7, -0.7, (q - 0.6) / 0.4), 0.1, -0.5); K.arm(n.R, 0, -0.9, 0.1, -0.3); } else if (u > 0.7) K.clap(n.R, t); else { K.arm(n.R, 0, -0.2, 0.1, -0.3); K.arm(n.R, 1, -0.2, 0.1, -0.3); } })); }
+  }
+
+  // ================= chọi gà =================
+  const FOES = [{ kind: 'ogay', name: 'Gà Ô', sp: 0.85, dmg: 13, hp: 90 }, { kind: 'xam', name: 'Gà Xám', sp: 1.08, dmg: 15, hp: 105 }, { kind: 'chuoi', name: 'Gà Chuối', sp: 1.32, dmg: 17, hp: 120 }];
+  function cockGame() {
+    if (document.pointerLockElement) document.exitPointerLock(); playing = 'ga'; model.visible = false; toastT = 0; const c2 = SCHOOL.ch(), restore = pads('Né', 'Đá', 'Gáy'), ax = RING.x, az = RING.z, crowd = kids.ga.N;
+    const me = cocks[0]; let op = null; const st = { i: 0, ph: 'ready', t: 0, hp: 1, ohp: 1, stam: 1, os: 'circle', ot: 1.2, ms: '', mt: 0, dcd: 0, kcd: 0, ccd: 0, msg: '', gt: 0, tries: 0, mx: -0.5, ox: 0.5, wins: 0, sway: 0 };
+    const foe = () => FOES[st.i], say = (t, d = 1.4) => { st.msg = t; st.gt = d; };
+    const next = () => { if (op) W.remove(op.g); if (st.i === 0 && cocks[1].kind === 'ogay') op = cocks[1]; else { W.remove(cocks[1].g); op = cock(foe().kind); cocks[1] = op; } if (!op.g.parent) W.add(op.g); start(); };
+    const start = () => { Object.assign(st, { ph: 'ready', t: 0, hp: 1, ohp: 1, stam: 1, os: 'circle', ot: 1.5, ms: '', mt: 0, dcd: 0, kcd: 0, ccd: 0, mx: -0.5, ox: 0.5 }); say(''); };
+    next(); const spd = () => foe().sp * Math.pow(0.9, st.tries), hit1 = (v) => { st.ohp = Math.max(0, st.ohp - v * 100 / foe().hp / 100); Snd.sfx('flick'); Snd.sfx('cluck'); st.kb = 0.22; feathers(ax + st.ox, op); }, hurt = (v) => { st.hp = Math.max(0, st.hp - v / 100); Snd.sfx('thump'); Snd.sfx('cluck'); st.kb = -0.22; feathers(ax + st.mx, me); };
+    const fl = Array.from({ length: 12 }, () => { const m = K.prop(W, 'long', (b) => b.use(MT.GEN).tri(V3(-0.012, 0, 0), V3(0.012, 0, 0), V3(0, 0.07, 0.01), C('#ffffff')), 0, -9, 0, false); m.material = new T.MeshBasicMaterial({ color: 0xffffff, side: T.DoubleSide }); return { m, v: V3(), t: 0 }; }); let fi = 0;
+    function feathers(x, who) { for (let k = 0; k < 4; k++) { const f = fl[fi++ % 12]; f.t = 1.6; f.m.material.color.copy(C(LIFE.BIRD[who.kind].c)).convertSRGBToLinear(); f.m.position.set(x, 0.38, az); f.v.set((Math.random() - 0.5) * 1.2, 0.9 + Math.random() * 0.6, (Math.random() - 0.3) * 0.9); } }
+    st.kb = 0;
+    return {
+      kind: 'ga', st,
+      update(dt) {
+        st.t += dt; st.gt -= dt; st.dcd -= dt; st.kcd -= dt; st.ccd -= dt; st.mt -= dt; if (st.mt <= 0) st.ms = '';
+        const dod = hit('KeyA', 'ArrowLeft'), kick = hit('KeyD', 'ArrowRight'), crow = spaceHit();
+        if (st.ph === 'ready') { if (st.t > 0.4 && (crow || kick || dod)) { st.ph = 'fight'; st.t = 0; Snd.sfx('crow'); say('Vào trận!', 1); } }
+        else if (st.ph === 'fight') {
+          st.stam = Math.min(1, st.stam + dt * 0.17); const F = foe(), v = spd();
+          if (dod && st.dcd <= 0 && st.stam >= 0.1) { const good = st.os === 'tell' || st.os === 'strike'; st.ms = 'dodge'; st.mt = st.os === 'tell' ? st.ot + 0.3 : 0.46; st.dcd = good ? 0.7 : 1.15; st.stam -= good ? 0.06 : 0.22; }
+          else if (kick && st.kcd <= 0 && !st.ms) { if (st.stam < 0.2) say('Hết hơi rồi, chờ chút!', 0.8); else { st.ms = 'kick'; st.mt = 0.42; st.kcd = 0.55; st.stam -= 0.2; st.kh = false; } }
+          else if (crow && st.ccd <= 0) { st.ms = 'crow'; st.mt = 0.9; st.ccd = 11; st.stam = Math.min(1, st.stam + 0.5); Snd.sfx('crow'); if (st.os !== 'strike') { st.os = 'stun'; st.ot = 1.5; say(`${F.name} giật mình! ĐÁ đi!`, 1.4); } }
+          if (st.ms === 'kick' && st.mt < 0.26 && !st.kh) { st.kh = true; if (st.os === 'open' || st.os === 'stun') { hit1(st.os === 'stun' ? 13 : 24); say(any(['Đẹp! Trúng đòn!', 'Cú đá tuyệt vời!']), 0.9); } else if (st.os === 'strike') { hit1(5); hurt(5); st.os = 'open'; st.ot = 0.6 / v; say('Hai con đụng nhau!', 0.8); } else if (st.os === 'tell') { hit1(6); if (Math.random() < 0.25) { st.os = 'circle'; st.ot = 0.8; } } else if (Math.random() < 0.3) hit1(5); else { hurt(8 + st.i * 2); say(`${F.name} đỡ được, mổ lại! Chờ nó hở sườn.`, 1.1); } }
+          st.ot -= dt; if (st.ot <= 0) {
+            if (st.os === 'circle') { st.os = 'tell'; st.ot = 0.72 / v; Snd.sfx('cluck'); if (st.i === 0 || Math.random() < 0.5) say(`${F.name} xù lông... NÉ!`, 0.7 / v); }
+            else if (st.os === 'tell') { st.os = 'strike'; st.ot = 0.38; st.sh = false; }
+            else if (st.os === 'strike') { st.os = st.miss ? 'open' : 'circle'; st.ot = st.miss ? 1.15 / Math.sqrt(v) : (0.8 + Math.random() * 0.9) / v; st.miss = false; }
+            else { st.os = 'circle'; st.ot = (0.7 + Math.random() * 1.0) / v; } }
+          if (st.os === 'strike' && st.ot < 0.2 && !st.sh) { st.sh = true; if (st.ms === 'dodge') { st.miss = true; say(`Né đẹp! ${F.name} hở sườn, ĐÁ!`, 1.0); } else hurt(F.dmg); }
+          if (st.ohp <= 0) { st.ph = 'won'; st.t = 0; st.wins++; S.cheerT = 3; Snd.sfx('chime'); Snd.sfx('crow'); c2.ga = Math.max(c2.ga, st.i + 1); save(); const n = crowd[st.i % 3]; speak(n, any(['Trời ơi, gà tớ chịu thua rồi!', 'Hay quá! Gà cậu giỏi ghê!'])); }
+          else if (st.hp <= 0) { st.ph = 'lost'; st.t = 0; st.tries++; speak(crowd[st.i % 3], any(['Hê hê, gà cậu bỏ chạy rồi!', 'Cho nó nghỉ chút rồi chơi lại nha!'])); }
+        } else if (st.t > 1.2 && (crow || kick)) { if (st.ph === 'lost') start(); else if (st.i < 2) { st.i++; st.tries = 0; next(); } else { endGame(); return; } }
+        if (hit('KeyR')) { st.i = 0; st.tries = 0; next(); } if (hit('Enter')) { endGame(); return; }
+        // ---- movement
+        st.sway += dt; const D = (a, b, k) => a + (b - a) * Math.min(1, dt * k), fight = st.ph === 'fight', cl = Math.sin(st.sway * 1.1) * 0.1; let mt = -0.42 + cl, ot = 0.42 + cl;
+        if (st.ms === 'dodge') mt = -0.82; if (st.ms === 'kick') mt = st.ox - 0.3; if (st.os === 'strike' && fight) ot = st.mx + 0.3; if (st.os === 'open' && fight) ot = Math.max(st.ox, st.mx + 0.42); st.kb *= Math.exp(-7 * dt);
+        if (st.ph === 'won') { ot = 2.4; mt = -0.1; } if (st.ph === 'lost') { mt = -2.4; ot = 0.1; }
+        const run = st.ph === 'won' || st.ph === 'lost', px = st.mx, ox = st.ox; st.mx = D(st.mx, mt, run ? 1.2 : 9) + Math.min(0, st.kb) * dt * 6; st.ox = D(st.ox, ot, run ? 1.2 : 9) + Math.max(0, st.kb) * dt * 6;
+        const air = (t, T0) => Math.sin(Math.PI * clamp(1 - t / T0, 0, 1)), pj = st.ms === 'kick' ? air(st.mt, 0.42) : 0, oj = fight && st.os === 'strike' ? air(st.ot, 0.38) : 0;
+        me.pos.set(ax + st.mx, 0, az); op.pos.set(ax + st.ox, 0, az + 0.02); me.y = pj * 0.3 + (st.ms === 'dodge' ? air(st.mt, Math.max(0.5, st.mt)) * 0.12 : 0); op.y = oj * 0.32; me.sp = Math.abs(st.mx - px) / dt * 0.5 + 0.12; op.sp = Math.abs(st.ox - ox) / dt * 0.5 + 0.12;
+        me.pitch = D(me.pitch, pj * 0.9 + (st.ms === 'crow' ? 0.5 : 0), 14); op.pitch = D(op.pitch, oj * 0.9, 14); me.flap = D(me.flap, pj > 0 || st.ms === 'dodge' || st.ph === 'lost' ? 1 : st.ms === 'crow' ? 0.7 : 0, 12); op.flap = D(op.flap, oj > 0 || st.ph === 'won' ? 1 : fight && st.os === 'tell' ? 0.35 : 0, 12);
+        me.rf = D(me.rf, st.ph === 'lost' ? 0 : fight ? 0.75 : 0.3, 8); op.rf = D(op.rf, st.ph === 'won' ? 0 : fight && st.os === 'tell' ? 1.25 : fight ? 0.45 : 0.3, 10); me.peck = 0; op.peck = D(op.peck, fight && (st.os === 'open' || st.os === 'stun') ? 0.5 + 0.2 * Math.sin(S.t * 9) : fight && st.os === 'tell' ? 0.45 : 0, 9);
+        me.yaw = st.ph === 'lost' ? -Math.PI / 2 : Math.PI / 2; op.yaw = st.ph === 'won' ? Math.PI / 2 : -Math.PI / 2; me.g.visible = Math.abs(st.mx) < 2.3; op.g.visible = Math.abs(st.ox) < 2.3; draw(me, dt); draw(op, dt);
+        for (const f of fl) if (f.t > 0) { f.t -= dt; f.v.y -= 1.9 * dt; f.v.multiplyScalar(Math.exp(-1.4 * dt)); f.m.position.addScaledVector(f.v, dt); f.m.rotation.set(S.t * 3, S.t * 2, Math.sin(S.t * 6)); if (f.t <= 0 || f.m.position.y < 0.02) { f.t = 0; f.m.position.y = -9; } }
+        const por = camera.aspect < 1; camTo(V3(ax + Math.sin(S.t * 0.2) * 0.15, por ? 1.25 : 0.95, az + (por ? 3.0 : 2.25)), V3(ax, por ? 0.2 : 0.34, az), dt, 5); const fv = por ? 58 : 42; if (Math.abs(camera.fov - fv) > 0.05) { camera.fov += (fv - camera.fov) * 0.12; camera.updateProjectionMatrix(); }
+        const how = key('A né  ·  D đá  ·  SPACE gáy (hồi sức, doạ đối thủ)  ·  Esc thoát', 'Né khi đối thủ xù lông, rồi Đá lúc nó hở sườn. Gáy để hồi sức.'), go = key('Bấm SPACE', 'Bấm nút Gáy');
+        mini(`CHỌI GÀ  –  Trận ${st.i + 1}/3: Gà Tía gặp ${foe().name}\n${st.ph === 'ready' ? how + `\n${go} để vào trận` : st.ph === 'won' && st.t > 1 ? (st.i < 2 ? `${foe().name} chịu thua, chạy mất dép!  ${go} để gặp ${FOES[st.i + 1].name}` : `Gà Tía vô địch sân trường!  ${go} để kết thúc`) : st.ph === 'lost' && st.t > 1 ? `Gà Tía chạy mất rồi.  ${go} để đấu lại` : st.gt > 0 ? st.msg : how}`, [['Gà Tía', st.hp, '#e0562f'], [foe().name, st.ohp, '#6d7f9c'], ['Sức', st.stam, '#ffcf3a']]);
+      },
+      end() { restore(); playing = null; for (const f of fl) W.remove(f.m); if (cocks[1].kind !== 'ogay') { W.remove(cocks[1].g); cocks[1] = cock('ogay'); } cocks.forEach((c) => { c.g.visible = true; c.y = c.pitch = 0; }); P.pos.set(RING.x, 0, RING.z + 1.9); P.vel.set(0, 0, 0); P.facing = Math.PI; if (st.wins) toast(c2.ga >= 3 ? 'Gà Tía vô địch sân trường!\nTrận nào thua thì vỗ cánh chạy, xong lại mổ thóc chung một mẹt.' : `Gà Tía đã thắng ${c2.ga}/3 đối thủ.`); },
+    };
+  }
+
+  // ================= ném lon =================
+  const sandalG = (b) => { const w = C('#f1eee4'), h = C('#dcd7c8'); b.use(MT.GEN); const pt = (i, k) => { const a = i / 14 * TAU; return V3(Math.sin(a) * (0.042 + 0.008 * Math.cos(a)) * k, 0, Math.cos(a) * 0.105 * k); }; for (let i = 0; i < 14; i++) { const p = pt(i, 1), q = pt(i + 1, 1), up = V3(0, 0.022, 0); b.tri(V3(0, 0.022, 0), p.clone().add(up), q.clone().add(up), w); b.tri(V3(0, 0, 0), q, p, h); b.tri(p, q, q.clone().add(up), h); b.tri(p, q.clone().add(up), p.clone().add(up), h); } for (let k = 0; k < 7; k++) { const z = 0.01 + k * 0.011, f = (a) => V3(Math.cos(a) * 0.05, 0.02 + Math.sin(a) * 0.042, z); for (let i = 0; i < 6; i++) b.cyl(f(i / 6 * Math.PI), f((i + 1) / 6 * Math.PI), 0.0055, 0.0055, w, w, 4); } };
+  function canGame() {
+    if (document.pointerLockElement) document.exitPointerLock(); playing = 'lon'; toastT = 0; const c2 = SCHOOL.ch(), g = mgGroup(), restore = pads('‹ Trái', 'Phải ›', 'Giữ rồi thả'), crowd = kids.lon.N, TH = 0.2;
+    const st = { i: 0, left: 0, a: 0, pt: 0, pw: 0, chg: false, ph: 'aim', t: 0, tot: 0, hit: 0, msg: '', gt: 0, arm: 0 }, dots = Array.from({ length: 9 }, () => { const m = new T.Mesh(SPHN, new T.MeshBasicMaterial({ color: 0xfff0c0, transparent: true, opacity: 0.85 })); g.add(m); return m; });
+    const shoe = K.prop(g, 'dep', sandalG, 0, -9, 0), sp = V3(), sv = V3(); shoe.scale.setScalar(1.25); let fly = false;
+    const load = () => { stack(LAY[st.i]); st.left = 3 + (st.i ? 1 : 0); st.ph = 'aim'; st.t = 0; st.a = 0; st.base = st.tot; }; load();
+    const hand = () => V3(LINE_X - 0.25, 1.02, TB.z + 0.18), vel = (pw) => { const v = 6.6 + 5.8 * pw, a = st.a + Math.sin(S.t * 1.3) * 0.012; return V3(-Math.cos(a) * Math.cos(TH) * v, Math.sin(TH) * v, -Math.sin(a) * Math.cos(TH) * v); };
+    const wake = (c, vx, vy, vz) => { c.dyn = true; c.rest = 0; c.v.set(c.v.x + vx, c.v.y + vy, c.v.z + vz); c.w.set((Math.random() - 0.5) * 9 + vz * 3, (Math.random() - 0.5) * 6, (Math.random() - 0.5) * 9 - vx * 3); };
+    const onT = (p, m = 0.02) => Math.abs(p.x - TB.x) < 0.21 + m && Math.abs(p.z - TB.z) < 0.8 + m;
+    function step(h) {
+      if (fly) { sv.y -= 9.8 * h; sp.addScaledVector(sv, h); shoe.rotation.x += 14 * h; shoe.rotation.y += 3 * h;
+        if (sp.y < 0.03) { sp.y = 0.03; sv.y *= -0.3; sv.x *= 0.6; sv.z *= 0.6; } if (sp.x < TB.x - 1.52) { sp.x = TB.x - 1.52; sv.x *= -0.15; }
+        if (onT(sp) && sp.y < TOP + 0.03 && sp.y > TOP - 0.2 && sv.y < 0) { sp.y = TOP + 0.03; sv.y *= -0.35; sv.x *= 0.8; }
+        for (const c of cans) { const dx = c.p.x - sp.x, dy = c.p.y - sp.y, dz = c.p.z - sp.z; if (Math.hypot(dx, dz) < CR + 0.085 && Math.abs(dy) < CH / 2 + 0.05 && sv.length() > 0.8 && c.tk !== st.shot) { c.tk = st.shot; const k = c.dyn ? 0.4 : 0.62; wake(c, sv.x * k, Math.max(0.3, sv.y * k + 0.9), sv.z * k + dz * 9); sv.multiplyScalar(0.66); Snd.sfx('can'); } } }
+      for (const c of cans) { if (!c.dyn) { if (c.r && c.sup.filter((k) => !cans[k].dyn).length < c.sup.length) wake(c, (Math.random() - 0.5) * 0.5, 0, (Math.random() - 0.5) * 0.7); continue; } if (c.rest > 0.5) continue;
+        c.v.y -= 9.8 * h; c.p.addScaledVector(c.v, h); const fl = onT(c.p) && c.p.y > TOP - 0.02 ? TOP : 0, ry = CR + (CH / 2 - CR) * Math.abs(Math.cos(c.m.rotation.x) * Math.cos(c.m.rotation.z));
+        if (c.p.y < fl + ry) { c.p.y = fl + ry; if (c.v.y < -0.9) { Snd.canT = Snd.canT || 0; if (S.t - Snd.canT > 0.07) { Snd.sfx('can'); Snd.canT = S.t; } } c.v.y = c.v.y < -0.5 ? c.v.y * -0.34 : 0; c.v.x *= Math.exp(-4 * h * (fl ? 1.6 : 1)); c.v.z *= Math.exp(-4 * h * (fl ? 1.6 : 1)); c.w.multiplyScalar(Math.exp(-5 * h)); }
+        if (c.p.x < TB.x - 1.5) { c.p.x = TB.x - 1.5; c.v.x *= -0.2; } c.m.rotation.x += c.w.x * h; c.m.rotation.y += c.w.y * h; c.m.rotation.z += c.w.z * h; if (c.v.length() < 0.12 && c.p.y < fl + ry + 0.01) c.rest += h; else c.rest = 0; }
+      for (let i = 0; i < cans.length; i++) for (let j = i + 1; j < cans.length; j++) { const a = cans[i], b = cans[j]; if (!a.dyn && !b.dyn) continue; const dx = b.p.x - a.p.x, dy = b.p.y - a.p.y, dz = b.p.z - a.p.z, d = Math.hypot(dx, dy, dz), m = CR * 2.02; if (d < m && d > 1e-4) { const nx = dx / d, ny = dy / d, nz = dz / d, rel = (a.v.x - b.v.x) * nx + (a.v.y - b.v.y) * ny + (a.v.z - b.v.z) * nz, ov = (m - d) / 2; if (a.dyn) a.p.addScaledVector(V3(nx, ny, nz), -ov); if (b.dyn) b.p.addScaledVector(V3(nx, ny, nz), ov); if (rel > 0) { const im = rel * 0.62; if (a.dyn) a.v.addScaledVector(V3(nx, ny, nz), -im); else if (rel > 0.7) wake(a, -nx * im, 0.2, -nz * im); if (b.dyn) b.v.addScaledVector(V3(nx, ny, nz), im); else if (rel > 0.7) wake(b, nx * im, 0.2, nz * im); } } }
+    }
+    return {
+      g, kind: 'lon', st,
+      update(dt) {
+        st.t += dt; st.gt -= dt; P.pos.set(LINE_X + 0.25, 0, TB.z); P.vel.set(0, 0, 0); P.speed = 0; P.facing = -Math.PI / 2 + st.a; const sh = spaceHit();
+        if (st.ph === 'aim') {
+          st.a = clamp(st.a + ((down('KeyA', 'ArrowLeft') ? -1 : 0) + (down('KeyD', 'ArrowRight') ? 1 : 0)) * -0.32 * dt, -0.24, 0.24);
+          if (space() && st.t > 0.3) { if (!st.chg) { st.chg = true; st.pt = 0; } st.pt += dt; st.pw = 0.5 - 0.5 * Math.cos(st.pt * 2.6); st.arm = 1; }
+          else if (st.chg) { st.chg = false; st.shot = (st.shot || 0) + 1; fly = true; sp.copy(hand()); sv.copy(vel(st.pw)); st.ph = 'fly'; st.t = 0; st.left--; st.arm = 2; Snd.sfx('flick'); st.n0 = cans.filter((c) => c.down).length; }
+        }
+        const h = Math.min(dt, 0.04) / 5; for (let k = 0; k < 5; k++) step(h);
+        for (const c of cans) { c.m.position.copy(c.p); if (!c.down && c.p.y < TOP - 0.12) c.down = true; }
+        const dn = cans.filter((c) => c.down).length; st.tot = st.base + dn;
+        if (st.ph === 'fly') { shoe.position.copy(sp); if (st.t > 0.4) st.arm = 0; if (st.t > 1.5 && (cans.every((c) => !c.dyn || c.rest > 0.2) || st.t > 3.4)) { const got = dn - st.n0; st.msg = got >= 5 ? 'Loảng xoảng! Đổ cả tháp!' : got >= 2 ? `Hạ ${got} lon một phát!` : got === 1 ? 'Trúng một lon!' : 'Hụt mất rồi!'; st.gt = 2.2; if (got >= 3) S.cheerT = 2; if (got && Math.random() < 0.5) speak(any(crowd), got >= 4 ? 'Đỉnh quá! Dạy tớ ném với!' : 'Trúng rồi kìa!'); fly = false; shoe.position.y = -9; for (const c of cans) if (c.dyn && !c.down && c.rest > 0.2) c.rest = 9;
+            if (dn === cans.length || !st.left) { st.ph = 'round'; st.t = 0; if (dn === cans.length) { S.cheerT = 3; Snd.sfx('chime'); st.msg = 'Sạch bàn! Giỏi quá!'; st.gt = 3; } } else { st.ph = 'aim'; st.t = 0; } } }
+        else if (st.ph === 'round') { if (st.t > 0.8 && sh) { if (st.i < 2) { st.i++; load(); } else { st.ph = 'end'; st.t = 0; c2.lon = Math.max(c2.lon, st.tot); save(); Snd.sfx('chime'); } } }
+        else if (st.ph === 'end' && st.t > 0.6 && sh) { endGame(); return; }
+        if (hit('KeyR')) { st.i = 0; st.tot = 0; load(); } if (hit('Enter')) { endGame(); return; }
+        const aim = st.ph === 'aim', v0 = vel(st.chg ? st.pw : 0.45), h0 = hand(); dots.forEach((m, i) => { const t = 0.045 * (i + 1); m.visible = aim; m.position.set(h0.x + v0.x * t, h0.y + v0.y * t - 4.9 * t * t, h0.z + v0.z * t); m.scale.setScalar(0.026 - i * 0.0018); });
+        P.thr = st.arm;
+        const por = camera.aspect < 1; camTo(V3(LINE_X + (por ? 2.2 : 1.9), por ? 1.75 : 1.55, TB.z - (por ? 0.62 : 0.85)), V3(TB.x, por ? 0.52 : 0.72, TB.z + 0.05), dt, 5); const fv = por ? 50 : 38; if (Math.abs(camera.fov - fv) > 0.05) { camera.fov += (fv - camera.fov) * 0.12; camera.updateProjectionMatrix(); }
+        const all = LAY.reduce((s, l) => s + l.p.length, 0), go = key('Bấm SPACE', 'Bấm nút to'), how = key('A/D ngắm  ·  giữ SPACE lấy đà rồi thả để ném  ·  Esc thoát', 'Trái / Phải để ngắm. Giữ nút to lấy đà, thả ra để ném dép.');
+        mini(`NÉM LON  –  Màn ${st.i + 1}/3: ${LAY[st.i].name}    Hạ ${dn}/${cans.length}    Còn ${st.left} chiếc dép\n${st.ph === 'end' ? `Tổng cộng ${st.tot}/${all} lon!  Kỷ lục: ${c2.lon}.  ${go} để kết thúc` : st.ph === 'round' && st.t > 0.8 ? `${st.gt > 0 ? st.msg + '  ' : ''}${go} để ${st.i < 2 ? 'sang màn sau' : 'xem điểm'}` : st.gt > 0 ? st.msg : how}`, aim ? [['Lực ném', st.chg ? st.pw : 0, '#ffbf59']] : []);
+      },
+      end() { restore(); playing = null; P.thr = 0; c2.lon = Math.max(c2.lon, st.tot); stack(LAY[0]); P.pos.set(LINE_X + 0.6, 0, TB.z); if (st.tot) toast(`Ném lon: hạ ${st.tot} lon.  Kỷ lục: ${c2.lon}/25\nXong trận, cả bọn chạy đi tìm lại dép.`); },
+    };
+  }
+  return { people, cockGame, canGame, RING, TB, LINE_X, get cans() { return cans; } };
+})();
 // Phần 4: ánh sáng theo giờ, nhiệm vụ, giao diện, chuyển cảnh, trò chơi tuổi thơ, lưu game, vòng lặp.
 
 // ---------- light through the day ----------
@@ -6543,7 +6701,7 @@ const mgGroup = () => { const g = new T.Group(); W.add(g); return g; };
 function startGame(kind) {
   if (document.pointerLockElement) document.exitPointerLock();
   S.mode = 'game'; $('mini').style.display = '';
-  if (kind === 'marbles') MG = marbles(); else if (kind === 'kite') MG = kiteGame(); else if (kind === 'lantern') MG = lanternGame(); else if (kind === 'bike') MG = ACT.learnBike(SCHOOL.A.ba); else MG = fishingGame();
+  if (kind === 'marbles') MG = marbles(); else if (kind === 'kite') MG = kiteGame(); else if (kind === 'lantern') MG = lanternGame(); else if (kind === 'ga') MG = YARD.cockGame(); else if (kind === 'lon') MG = YARD.canGame(); else if (kind === 'bike') MG = ACT.learnBike(SCHOOL.A.ba); else MG = fishingGame();
   MG.kind = kind;
 }
 function endGame() {
@@ -7471,7 +7629,7 @@ const TEACH = ['Yêu Tổ quốc, yêu đồng bào', 'Học tập tốt, lao đ
 const SCH = { x0: -17, w: 8.5, front: -17, back: -24, cor: -14.6, fl: 0.25, h: 3.35 };
 const roomX = (i) => SCH.x0 + i * SCH.w;
 const SCHOOL = (() => {
-  const K = PEOPLE.kit, DEF = { arrive: false, lesson: false, score: 0, flag: false, can: false, water: [], trash: [], bin: false, friend: 0, purse: 0, done: false, bike: false, bikeFalls: -1 },
+  const K = PEOPLE.kit, DEF = { arrive: false, lesson: false, score: 0, flag: false, can: false, water: [], trash: [], bin: false, friend: 0, purse: 0, done: false, bike: false, bikeFalls: -1, ga: 0, lon: 0 },
     ch = () => { const c = pr.ch2 || (pr.ch2 = {}); for (const k in DEF) if (c[k] === undefined) c[k] = Array.isArray(DEF[k]) ? [] : DEF[k]; return c; };   // always the same object, so handlers can keep it
   const POLE = V3(0, 0, -5.5), BEDS2 = [V3(-20.6, 0, -8), V3(-20.6, 0, -4), V3(-20.6, 0, 0)], CAN = V3(-17.6, 0, -10.6), BENCH = V3(-14.6, 0, 7.4), NOTE = V3(17.4, 0.05, 16.2), PURSE = V3(5.6, 0.3, -15.7), TPT = V3(11.8, 0, -12.2), BIN = V3(8.6, 0, -13.2), DRUM = V3(16.2, 0, -15.6), ROPE = V3(-6, 0, 9);
   const TRASH = [V3(-3.5, 0, 3), V3(3.8, 0, 6.5), V3(9.5, 0, 1.5), V3(-9.5, 0, -8.5), V3(5.5, 0, -10), V3(-2.5, 0, 14.5), V3(11.5, 0, 12), V3(-11, 0, 15)];
@@ -7594,7 +7752,7 @@ const SCHOOL = (() => {
     { const s = K.scene('duoi', 5, 11, { move: true, far: 60, lines: ['ub2|Đố cậu bắt được tớ!', 'ug0|Đứng lại, tớ bắt nè!'] }), P1 = [[3, 8], [11, 9], [12, 17], [4, 18.5], [-2, 17.5], [-1, 13]]; const a = K.npc(s, 'ub2', 3, 8, null, null, (n, dt, t) => { K.pathWalk(n, dt, P1, 3.0, true); K.walk(n, dt, Math.max(0.3, n.v || 0)); s.c.set(n.x, 0, n.z); }, { move: true, free: false }); K.npc(s, 'ug0', 1, 9, null, null, (n, dt, t) => { const dx = a.x - n.x, dz = a.z - n.z, d = Math.hypot(dx, dz); K.steer(n, dt, Math.atan2(dx, dz), d > 1.6 ? 3.15 : 2.2, 6); K.walk(n, dt, n.v); K.arm(n.R, 1, -1.3, 0.05, -0.2); }, { move: true, free: false }); }
     // ba tới đón, tiện tay dạy đi xe đạp
     { const s = K.scene('tapxe', -15.4, -8.0, { far: 60, lines: ['ba|Ba giữ yên xe cho, con cứ nhìn thẳng mà đạp.', 'ba|Té vài lần là biết đi liền à.'] }); A.ba = K.npc(s, 'ba', -15.6, -7.9, -13, -9.5, (n, dt, t) => { K.stand(n.R, 0.02); K.arm(n.R, 0, -0.15, 0.1, -0.25); K.arm(n.R, 1, (t * 0.15) % 1 < 0.35 ? -1.2 + Math.sin(t * 4) * 0.25 : -0.15, 0.12, -0.35); }); }
-    PEOPLE.seal();
+    YARD.people(); PEOPLE.seal();
   }
 
   // ---- the whole world
@@ -7717,7 +7875,7 @@ const SCHOOL = (() => {
     const c = ch();
     switch (it.kind) {
       case 'lesson': lesson(); return true; case 'flag': flagUp(); return true; case 'an': if (c.friend < 3) friend(); else toast('Chỗ An hay ngồi một mình, giờ đã trống rồi.'); return true; case 'purse': purse(); return true; case 'tpt': tpt(); return true;
-      case 'tapxe': startGame('bike'); return true;
+      case 'tapxe': startGame('bike'); return true; case 'ga': startGame('ga'); return true; case 'lon': startGame('lon'); return true;
       case 'can': c.can = true; drop('can'); A.canH.visible = c.water.length < 3; Snd.sfx('click'); toast('Đã cầm bình tưới. Vườn hoa của lớp ở sát tường, ngay bên cạnh.'); save(); return true;
       case 'bed': if (c.water.includes(it.id)) toast('Luống này vừa được tưới, đất còn ẩm.'); else if (!c.can) toast('Đất khô nứt cả rồi. Bình tưới để ở đầu hành lang, cạnh lớp 5A.'); else { c.water.push(it.id); A.pour = { t: 1.6, p: BEDS2[it.id] }; Snd.sfx('splash'); if (c.water.length >= 3) { A.canH.visible = false; deedDone(1, 'Cả ba luống hoa của lớp đều xanh tốt trở lại.'); } else { toast(`Đã tưới ${c.water.length}/3 luống hoa.`); save(); } } return true;
       case 'note': c.friend = 2; drop('note'); Snd.sfx('chime'); toast('Tìm thấy cuốn sổ vẽ của An. Mang trả lại cho bạn ấy nhé.'); save(); return true;
@@ -7727,7 +7885,7 @@ const SCHOOL = (() => {
     } return false;
   }
   function label(it) {
-    const c = ch(); return { lesson: c.lesson ? '[E]  Ngồi học lại bài Năm điều Bác Hồ dạy' : '[E]  Ngồi vào chỗ, bắt đầu tiết học', flag: c.flag ? '[E]  Ngắm lá cờ' : '[E]  Vào hàng chào cờ', an: c.friend === 2 ? '[E]  Trả cuốn sổ cho An' : '[E]  Nói chuyện với bạn mới', purse: '[E]  Nhặt chiếc ví rơi', tpt: c.purse === 1 ? '[E]  Trả chiếc ví' : count() >= 5 && c.lesson && !c.done ? '[E]  Báo cáo năm việc tốt' : '[E]  Chào cô Tổng phụ trách', tapxe: c.bike ? `[E]  Tập xe lại với ba   (ít nhất ${c.bikeFalls} lần ngã)` : '[E]  Tập đi xe đạp với ba', can: '[E]  Cầm bình tưới', bed: '[E]  Tưới luống hoa', note: '[E]  Nhặt cuốn sổ bìa đỏ', bin: '[E]  Bỏ rác vào thùng', drum: '[E]  Đánh trống trường', backDoor: '[E]  Về lại Mùa Hè Bất Tận' }[it.kind] || '';
+    const c = ch(); return { lesson: c.lesson ? '[E]  Ngồi học lại bài Năm điều Bác Hồ dạy' : '[E]  Ngồi vào chỗ, bắt đầu tiết học', flag: c.flag ? '[E]  Ngắm lá cờ' : '[E]  Vào hàng chào cờ', an: c.friend === 2 ? '[E]  Trả cuốn sổ cho An' : '[E]  Nói chuyện với bạn mới', purse: '[E]  Nhặt chiếc ví rơi', tpt: c.purse === 1 ? '[E]  Trả chiếc ví' : count() >= 5 && c.lesson && !c.done ? '[E]  Báo cáo năm việc tốt' : '[E]  Chào cô Tổng phụ trách', ga: `[E]  Chơi chọi gà   (thắng ${c.ga}/3)`, lon: `[E]  Chơi ném lon   (kỷ lục ${c.lon}/25)`, tapxe: c.bike ? `[E]  Tập xe lại với ba   (ít nhất ${c.bikeFalls} lần ngã)` : '[E]  Tập đi xe đạp với ba', can: '[E]  Cầm bình tưới', bed: '[E]  Tưới luống hoa', note: '[E]  Nhặt cuốn sổ bìa đỏ', bin: '[E]  Bỏ rác vào thùng', drum: '[E]  Đánh trống trường', backDoor: '[E]  Về lại Mùa Hè Bất Tận' }[it.kind] || '';
   }
   function guideFor(p) {
     const c = ch(), H = 'Chương 2 — Sân Trường Ngày Ấy';
@@ -7739,11 +7897,12 @@ const SCHOOL = (() => {
     if (!d[3]) { const l = TRASH.filter((q, i) => !c.trash.includes(i)).sort((a, b) => a.distanceTo(p) - b.distanceTo(p))[0]; t.push(l ? [l.clone().add(V3(0, 0.5, 0)), `Điều 4: Nhặt rác trên sân, đi ngang qua là nhặt được (${c.trash.length}/${TRASH.length}).`] : [BIN.clone().add(V3(0, 0.8, 0)), 'Điều 4: Mang rác bỏ vào thùng màu xanh trước hành lang.']); }
     if (!d[4]) t.push(c.purse ? [TPT.clone().add(V3(0, 1, 0)), 'Điều 5: Mang chiếc ví trả cho cô Tổng phụ trách.'] : [PURSE.clone().add(V3(0, 0.5, 0)), 'Điều 5: Hình như có ai đánh rơi gì đó ở hành lang.']);
     if (!c.bike && (t.length || c.done)) t.push([V3(-14.8, 1, -8.9), 'Ba đang đợi ở đầu sân bên trái để dạy bạn đi xe đạp.']);
+    if (c.done && !c.ga) t.push([YARD.RING.clone().add(V3(0, 1, 1.4)), 'Góc sân bên phải, tụi nhỏ đang mở hội chọi gà.']); if (c.done && !c.lon) t.push([V3(YARD.LINE_X, 1, YARD.TB.z), 'Góc sân bên trái có trò ném lon bằng dép.']);
     if (t.length) { t.sort((a, b) => a[0].distanceTo(p) - b[0].distanceTo(p)); return [H, t[0][1], t[0][0]]; }
     if (!c.done) return [H, 'Đủ năm việc tốt rồi! Tới báo cáo với cô Tổng phụ trách.', TPT.clone().add(V3(0, 1, 0))];
     return [H, 'Chương 2 đã hoàn thành! Cứ dạo chơi, học lại bài, hoặc qua cổng để về Mùa Hè Bất Tận.', null];
   }
-  function journal() { const c = ch(), d = deeds(), tk = (b) => (b ? '[x]' : '[  ]'); return `NHIỆM VỤ  (J ẩn/hiện)\nChương 2 — Sân Trường Ngày Ấy\n${tk(c.lesson)} Học bài Năm điều Bác Hồ dạy${c.lesson ? ` (${c.score} điểm)` : ''}\nNăm việc tốt\n${tk(d[0])} 1. Chào cờ\n${tk(d[1])} 2. Tưới vườn lớp (${c.water.length}/3)\n${tk(d[2])} 3. Kết bạn với An\n${tk(d[3])} 4. Nhặt rác (${c.trash.length}/${TRASH.length})\n${tk(d[4])} 5. Trả của rơi\n${tk(c.done)} Nhận phiếu bé ngoan\nKỷ niệm\n${tk(c.bike)} Tập đi xe đạp với ba`; }
+  function journal() { const c = ch(), d = deeds(), tk = (b) => (b ? '[x]' : '[  ]'); return `NHIỆM VỤ  (J ẩn/hiện)\nChương 2 — Sân Trường Ngày Ấy\n${tk(c.lesson)} Học bài Năm điều Bác Hồ dạy${c.lesson ? ` (${c.score} điểm)` : ''}\nNăm việc tốt\n${tk(d[0])} 1. Chào cờ\n${tk(d[1])} 2. Tưới vườn lớp (${c.water.length}/3)\n${tk(d[2])} 3. Kết bạn với An\n${tk(d[3])} 4. Nhặt rác (${c.trash.length}/${TRASH.length})\n${tk(d[4])} 5. Trả của rơi\n${tk(c.done)} Nhận phiếu bé ngoan\nKỷ niệm\n${tk(c.bike)} Tập đi xe đạp với ba\n${tk(c.ga >= 3)} Chọi gà (thắng ${c.ga}/3)\n${tk(c.lon >= 15)} Ném lon (kỷ lục ${c.lon}/25)`; }
   function update(dt) {
     if (S.world !== 'school') { if (A.canH) { A.canH.visible = false; kidRig.arms[0].hand.remove(A.canH); A = {}; } return; }
     const c = ch(); C5.clap = Math.max(0, C5.clap - dt); C5.write = Math.max(0, C5.write - dt);
