@@ -69,7 +69,7 @@ body.cine .say{opacity:0!important}
 #dlg{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom));width:min(720px,94vw);box-sizing:border-box;padding:16px 18px;border-radius:16px;background:rgba(250,243,224,.96);color:#3a2a1c;box-shadow:0 8px 30px rgba(0,0,0,.35);z-index:7;font-family:"Be Vietnam Pro",sans-serif}
 #dlgWho{font-weight:700;font-size:14px;color:#a5322a;margin-bottom:4px}#dlgText{white-space:pre-line;max-height:44vh;overflow-y:auto;font-size:17px;line-height:1.5;margin-bottom:12px}
 #dlgOpts{display:flex;flex-direction:column;gap:8px}#dlgOpts button{font:500 16px/1.35 "Be Vietnam Pro",sans-serif;text-align:left;min-height:46px;padding:9px 14px;border-radius:12px;border:1px solid #cdb68a;background:#fffaf0;color:#3a2a1c;cursor:pointer;display:flex;align-items:center;gap:10px}
-#setGrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}#setGrid button{font-size:15px!important;background:#f3e6c6!important;justify-content:center;text-align:center!important}#setGrid button:last-child{grid-column:1/3}#dlgOpts .go{background:#ffdf96!important;font-weight:700!important}
+#setGrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}#setGrid button{font-size:15px!important;background:#f3e6c6!important;justify-content:center;text-align:center!important}#setGrid button:last-child{grid-column:1/3}#styGrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}#styGrid button{font-size:15px!important;justify-content:center;text-align:center!important;background:#f3e6c6!important;padding:8px 6px!important}#styGrid button.on{background:#a5322a!important;color:#fff!important;border-color:#a5322a!important}#dlgOpts .go{background:#ffdf96!important;font-weight:700!important}
 #dlgOpts.two{display:grid;grid-template-columns:1fr 1fr}#dlgOpts.two button{font-size:15px;padding:8px 10px;gap:8px}
 #dlgOpts button:hover,#dlgOpts button:active{background:#ffe9b8}#dlgOpts button:focus-visible{outline:3px solid #a5322a}#dlgOpts b{flex:none;width:26px;height:26px;line-height:26px;border-radius:50%;background:#a5322a;color:#fff;text-align:center;font-size:14px}
 body[data-mode^="game talk"] #tGame{display:none!important}
@@ -92,7 +92,7 @@ body.touch.hasPrompt #stamp,body[data-mode^=game] #stamp{opacity:0}
 body.touch #stamp{bottom:calc(200px + env(safe-area-inset-bottom));right:calc(16px + env(safe-area-inset-right));font-size:17px}
 body[data-style=vhs] #stamp{font-family:ui-monospace,monospace;color:#f4f4f4;text-shadow:2px 0 rgba(255,40,80,.6),-2px 0 rgba(40,200,255,.6);letter-spacing:1px}
 /* warmer, faded HUD panels to match the retro film look */
-body[data-style=film] #obj,body[data-style=film] #mem,body[data-style=film] #journal,body[data-style=film] #help,body[data-style=film] #promptText,body[data-style=film] #toastText{background:rgba(54,40,28,.62)!important;color:#f7ead2}
+body #obj,body #mem,body #journal,body #help,body #promptText,body #toastText{background:rgba(54,40,28,.62)!important;color:#f7ead2}
 </style>
 <div id="hud" style="display:none">
   <div id="obj" class="ov pn"></div>
@@ -2795,12 +2795,12 @@ const Snd = {
 };
 // ---------- post-processing: bloom, film / VHS looks, fear & shock effects, dynamic resolution ----------
 const STYLES = [
-  { id: 'paint', name: 'Tranh màu nước', h: MOBILE ? 760 : 860, k: 4 },
-  { id: 'album', name: 'Ảnh trong album', h: MOBILE ? 720 : 900, k: 3 },
-  { id: 'sepia', name: 'Ảnh nâu tô màu tay', h: MOBILE ? 720 : 900, k: 5 },
-  { id: 'film', name: 'Phim màu 198x', h: MOBILE ? 720 : 900 },
+  { id: 'paint', name: 'Tranh màu nước', h: MOBILE ? 760 : 900, k: 4 },
+  { id: 'album', name: 'Ảnh trong album', h: MOBILE ? 760 : 900, k: 3 },
+  { id: 'sepia', name: 'Ảnh nâu tô màu tay', h: MOBILE ? 760 : 900, k: 5 },
+  { id: 'film', name: 'Phim màu 198x', h: MOBILE ? 760 : 900 },
   { id: 'vhs', name: 'Băng VHS', h: 360 },
-  { id: 'off', name: 'Hình sạch (không hạt phim)', h: MOBILE ? 860 : 1100 },
+  { id: 'off', name: 'Hình sạch', h: MOBILE ? 760 : 1100 },
 ];
 // how faded the album is: the older the memory, the more the print has yellowed
 const FADE = { town: 0.8, country: 1, school: 0.95, cap2: 0.88, cap3: 0.78, sv: 0.66, cuoi: 0.56, phomoi: 0.4 };
@@ -2959,8 +2959,10 @@ const Post = (() => {
       lastW = 0;
     },
     get q() { return q; },
+    list: STYLES, get id() { return STYLES[styleIx].id; },
+    set(id) { const i = STYLES.findIndex((e) => e.id === id); if (i < 0) return; styleIx = (i + STYLES.length - 1) % STYLES.length; this.cycle(); },
     cycle() {
-      styleIx = (styleIx + 1) % STYLES.length; apply();
+      styleIx = (styleIx + 1) % STYLES.length; apply(); q = qMax; ft = fn = 0;
       try { localStorage.setItem('kyuc-phong-cach', STYLES[styleIx].id); } catch (e) { /* ignore */ }
       return STYLES[styleIx].name;
     },
@@ -7215,8 +7217,16 @@ function openMenu() {
     const el = $('dlgOpts'); el.className = ''; el.innerHTML = ''; $('dlgText').textContent = 'Trò chơi tự lưu lại. Lần sau bấm “Tiếp tục” để chơi tiếp từ đây.';
     const add = (box, t, f, cls) => { const e = document.createElement('button'); e.textContent = t; if (cls) e.className = cls; e.onclick = (ev) => { ev.stopPropagation(); f(); }; box.appendChild(e); }, leave = (f) => () => { endGame(); if (f) f(); };
     add(el, L[0][0], leave(null), 'go'); const set = document.createElement('div'); set.id = 'setGrid'; el.appendChild(set);
-    for (const [t, f] of [[`Chỉ dẫn: ${S.guide ? 'Bật' : 'Tắt'}`, () => { S.guide = !S.guide; }], [$('tVoice').textContent, voiceBtn], [$('tSound').textContent, soundBtn], [$('qBtn').textContent, () => QUAL.cycle()], [`Phong cách: ${Post.name}`, () => Post.cycle()]]) add(set, t, () => { f(); toastT = 0; draw(); });
+    for (const [t, f] of [[`Chỉ dẫn: ${S.guide ? 'Bật' : 'Tắt'}`, () => { S.guide = !S.guide; }], [$('tVoice').textContent, voiceBtn], [$('tSound').textContent, soundBtn], [$('qBtn').textContent, () => QUAL.cycle()], [`Phong cách: ${Post.name} ›`, null]]) add(set, t, () => { if (!f) { styles(); return; } f(); toastT = 0; draw(); });
     for (const q of L.slice(1)) add(el, q[0], leave(q[1]));
+  };
+  // a low sheet, so the picture above shows the look straight away
+  const styles = () => {
+    const el = $('dlgOpts'); el.className = ''; el.innerHTML = ''; $('dlgText').textContent = 'Chạm để đổi phong cách hình ảnh.';
+    const box = document.createElement('div'); box.id = 'styGrid'; el.appendChild(box);
+    const btn = (p, t, f, cls) => { const e = document.createElement('button'); e.textContent = t; e.className = cls || ''; e.onclick = (ev) => { ev.stopPropagation(); f(); }; p.appendChild(e); };
+    for (const s of Post.list) btn(box, s.name, () => { Post.set(s.id); styles(); }, s.id === Post.id ? 'on' : '');
+    btn(el, 'Xong', draw, 'go');
   };
   draw(); MG.update = () => {};
 }
