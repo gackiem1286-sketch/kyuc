@@ -37,6 +37,7 @@ html,body{margin:0;height:100%;overflow:hidden;touch-action:none;-webkit-user-se
   <div style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center">
     <button id="newBtn">Bắt đầu hành trình mới</button>
     <button id="contBtn" class="alt">Tiếp tục</button>
+    <button id="ch2Btn" class="alt">Vào thẳng Chương 2</button>
   </div>
   <small id="hint">Cần bàn phím và chuột. Bấm vào khung hình để điều khiển góc nhìn bằng chuột (hoặc giữ chuột và kéo).</small>
 </div>
@@ -63,6 +64,11 @@ html,body{margin:0;height:100%;overflow:hidden;touch-action:none;-webkit-user-se
 .say{position:fixed;left:0;top:0;max-width:min(220px,58vw);width:max-content;padding:7px 12px;border-radius:14px;background:rgba(255,249,234,.94);color:#3a2a1c;font:600 14px/1.35 "Be Vietnam Pro",sans-serif;text-align:center;opacity:0;pointer-events:none;z-index:5;box-shadow:0 2px 10px rgba(0,0,0,.25)}
 .say:after{content:'';position:absolute;left:50%;bottom:-6px;margin-left:-6px;border:6px solid transparent;border-top-color:rgba(255,249,234,.94);border-bottom:0}
 body.cine .say{opacity:0!important}
+#dlg{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom));width:min(720px,94vw);box-sizing:border-box;padding:16px 18px;border-radius:16px;background:rgba(250,243,224,.96);color:#3a2a1c;box-shadow:0 8px 30px rgba(0,0,0,.35);z-index:7;font-family:"Be Vietnam Pro",sans-serif}
+#dlgWho{font-weight:700;font-size:14px;color:#a5322a;margin-bottom:4px}#dlgText{font-size:17px;line-height:1.5;margin-bottom:12px}
+#dlgOpts{display:flex;flex-direction:column;gap:8px}#dlgOpts button{font:500 16px/1.35 "Be Vietnam Pro",sans-serif;text-align:left;min-height:46px;padding:9px 14px;border-radius:12px;border:1px solid #cdb68a;background:#fffaf0;color:#3a2a1c;cursor:pointer;display:flex;align-items:center;gap:10px}
+#dlgOpts button:hover,#dlgOpts button:active{background:#ffe9b8}#dlgOpts button:focus-visible{outline:3px solid #a5322a}#dlgOpts b{flex:none;width:26px;height:26px;line-height:26px;border-radius:50%;background:#a5322a;color:#fff;text-align:center;font-size:14px}
+body[data-mode^="game talk"] #tGame{display:none!important}
 #cine{position:fixed;inset:0;pointer-events:none;z-index:8}
 #cine .cb{position:absolute;left:0;right:0;height:0;background:#000;transition:height .7s ease}
 #cine .top{top:0}#cine .bot{bottom:0}
@@ -134,6 +140,7 @@ body.touch #qBtn{font-size:11.5px;padding:5px 10px}
  #chTitle{font-size:40px}
 }
 </style>
+<div id="dlg" style="display:none"><div id="dlgWho"></div><div id="dlgText"></div><div id="dlgOpts"></div></div>
 <div id="touch" style="display:none">
   <div id="joy"><div id="knob"></div></div>
   <div id="tRight">
@@ -2703,6 +2710,7 @@ const Snd = {
     if (kind === 'growl') { this.sweep(t, 1.1, 96, 78, 0.1, 'sawtooth', 500); this.burst(t, 1.0, 0.05, 300, 0.8, 'lowpass'); }
     if (kind === 'sting') { this.tone(55, t, 2.6, 0.3, 'sine', false, this.out); [233, 247, 262, 277, 311].forEach((f, i) => this.tone(f, t + i * 0.01, 1.8, 0.045, 'triangle', true, this.out)); this.burst(t, 1.3, 0.16, 2800, 0.5, 'highpass'); }
     if (kind === 'boo') { this.sweep(t, 0.9, 230, 130, 0.2, 'sawtooth', 900); this.burst(t, 0.7, 0.22, 600, 0.6, 'lowpass'); this.sfx('sting'); }
+    if (kind === 'drum') for (let i = 0; i < 3; i++) { this.sweep(t + i * 0.42, 0.55, 165, 62, 0.5, 'sine', 500); this.burst(t + i * 0.42, 0.07, 0.2, 700, 0.8, 'lowpass'); }
     if (kind === 'laugh') for (let k = 0; k < 3; k++) for (let i = 0; i < 6; i++) { const f = 480 + k * 90 + Math.random() * 80, tt = t + k * 0.09 + i * 0.15; this.sweep(tt, 0.1, f, f * 0.78, 0.045, 'triangle', 3000); }
     if (kind === 'clang') for (let i = 0; i < 4; i++) { const tt = t + i * (0.09 + Math.random() * 0.12); [523, 1307, 2170, 3020].forEach((f) => this.tone(f * (0.9 + Math.random() * 0.2), tt, 0.35, 0.03, 'sine', false, this.out)); this.burst(tt, 0.08, 0.12, 4000, 0.7); }
     if (kind === 'meow') { this.sweep(t, 0.26, 470, 850, 0.06, 'triangle', 3000); this.sweep(t + 0.26, 0.4, 850, 520, 0.06, 'triangle', 3000); }
@@ -4076,10 +4084,10 @@ function buildHuman(sp) {
     const eye = grp(head, s * hr * 0.33, hr * 1.02, hr * 0.84);
     mesh(eye, SPH2, M_.eyeW, 0, 0, 0, hr * 0.15, hr * 0.12, hr * 0.1);
     mesh(eye, SPH2, M_.iris, 0, 0, hr * 0.06, hr * 0.085, hr * 0.085, hr * 0.06);
-    mesh(head, capsuleG(hr * 0.035, hr * 0.03, hr * 0.26, 8), M_.brow, s * hr * 0.2, hr * 1.2, hr * 0.9, 1, 1, 0.6, 0, 0, s * (Math.PI / 2 + 0.12));
+    mesh(head, capsuleG(hr * 0.035, hr * 0.03, hr * 0.26, 8), M_.brow, s * hr * 0.2, hr * 1.2, hr * 0.9, 1, 1, 0.6, 0, 0, s * (Math.PI / 2 - 0.05));
     (root.userData.eyes = root.userData.eyes || []).push(eye);
   }
-  mesh(head, capsuleG(hr * 0.05, hr * 0.05, hr * 0.32, 8), M_.lip, -hr * 0.16, hr * 0.5, hr * 0.9, 1, 1, 0.55, 0, 0, Math.PI / 2);
+  for (const s of [-1, 1]) mesh(head, capsuleG(hr * 0.036, hr * 0.045, hr * 0.17, 8), M_.lip, s * hr * 0.17, hr * 0.535, hr * 0.885, 1, 1, 0.55, 0, 0, -s * (Math.PI / 2 - 0.3)); // a small smile
   // hair
   mesh(head, SPH2, M_.hair, 0, hr * 1.2, -hr * 0.18, hr * 0.95, hr * 0.9, hr * 0.95);
   for (const [x, y, z, s] of sp.hairTufts) mesh(head, SPH2, M_.hair, x * hr, y * hr, z * hr, s[0] * hr, s[1] * hr, s[2] * hr, s[3] || 0, 0, s[4] || 0);
@@ -4296,6 +4304,14 @@ function animate(dt) {
     R.neck.rotation.set(0.22, 0, 0); R.head.rotation.set(0.18, Math.sin(S.t * 0.4) * 0.08, 0);
     R.root.rotation.z = 0;
   }
+  // at a school desk / saluting the flag
+  if (P.pose === 'class') {
+    R.hips.position.set(0, 0.33 + 0.1 * k, 0); R.hips.rotation.set(0, 0, 0); R.spine.rotation.set(0.14 + breathe * 0.01, Math.sin(S.t * 0.6) * 0.06, 0); R.chest.rotation.set(0, 0, 0);
+    for (const leg of R.legs) { leg.th.rotation.set(-1.5, 0, leg.s * 0.12); leg.kn.rotation.x = 1.45; leg.an.rotation.x = 0.05; }
+    for (const arm of R.arms) { arm.sh.rotation.set(-0.92, 0, -arm.s * 0.26); arm.el.rotation.set(-0.98, 0, 0); arm.fing.rotation.x = -0.2; }
+    R.neck.rotation.set(-0.05, 0, 0); R.head.rotation.set(0, Math.sin(S.t * 0.5) * 0.12, 0); R.root.rotation.z = 0;
+  } else if (P.pose === 'salute') { R.arms[0].sh.rotation.set(0, 0, -0.05); R.arms[0].el.rotation.set(-0.05, 0, 0); R.arms[1].sh.rotation.set(-2.45, 0, 0.35); R.arms[1].el.rotation.set(-1.35, 0, 0); R.head.rotation.set(-0.25, 0, 0); }
+  if (kid.userData.wheel) kid.userData.wheel.parent.children.forEach((o) => { if (o === kid.userData.wheel || (o.isMesh && o.geometry.type === 'CylinderGeometry' && o.geometry.parameters.height === 0.3)) o.visible = S.world !== 'school'; });
   // blinking
   AN.nextBlink -= dt; if (AN.nextBlink < 0) { AN.blink = 0.14; AN.nextBlink = 2 + Math.random() * 3.5; }
   AN.blink = Math.max(0, AN.blink - dt); const eyeS = AN.blink > 0 ? 0.12 : 1;
@@ -4951,7 +4967,7 @@ function buildVillage() {
 function setDoorGlow(k) { const d = S.door; if (!d) return; d.glowM.color.setRGB(1.0 * k + 0.2, 0.82 * k + 0.15, 0.55 * k + 0.1); d.light.intensity = 0.6 * k; }
 
 // ======================= WORLD B: Mùa Hè Bất Tận (countryside) =======================
-const POND = V3(40, 0, 18), POND_R = 9, DOOR2 = V3(0, -0.05, 5.2), MARBLES = V3(20, 0.04, -4.8), KITE_A = V3(-12, 0.04, 2.6), LANTERN_T = V3(66.5, 0.04, -10.5);
+const POND = V3(40, 0, 18), POND_R = 9, DOOR2 = V3(0, -0.05, 5.2), DOOR3 = V3(-32.5, 0, -14.2), MARBLES = V3(20, 0.04, -4.8), KITE_A = V3(-12, 0.04, 2.6), LANTERN_T = V3(66.5, 0.04, -10.5);
 const VILLAGE_R = [14, -44, 72, -3.6], SCHOOL_R = [-62, -42, -28, -12];
 const roadZ = (x) => (x > 30 ? 6 * Math.sin((x - 30) / 30) : x < -30 ? 6 * Math.sin((x + 30) / 30) : 0);
 const riverZ = (x) => 900 + 8 * Math.sin(x / 35);   // (the old stream is gone: the village now sits on a river islet)
@@ -5288,7 +5304,7 @@ function buildCountry() {
     for (const h of HOUSES) { const q = Math.hypot((x - h.cx) / (h.len * 0.62 + 0.4), (z - h.cz - h.dep / 2 - 2.6) / 3.1) + (vnoise(x * 1.3, z * 1.3, 99) - 0.5) * 0.25; if (q < 0.92) return 0; if (Math.abs(x - h.cx) < h.len / 2 + 1 && Math.abs(z - h.cz) < h.dep / 2 + 0.6) return 0; }
     if (Math.abs(z - roadZ(x)) < 2.4) return 0;
     if (Math.hypot(x - POND.x, z - POND.z) < POND_R + 0.6 || Math.abs(z - riverZ(x)) < 5.8) return 0;
-    if (Math.hypot(x - DOOR2.x, z - DOOR2.z) < 1.6 || Math.hypot(x - MARBLES.x, z - MARBLES.z) < 2.6) return 0;
+    if (Math.hypot(x - DOOR2.x, z - DOOR2.z) < 1.6 || Math.hypot(x - DOOR3.x, z - DOOR3.z) < 2 || Math.hypot(x - MARBLES.x, z - MARBLES.z) < 2.6) return 0;
     return smooth(2.4, 3.6, Math.abs(z - roadZ(x)));
   }, S.cols, C('#7fa648'), C('#406824'), (x, z) => Math.max(0, countryGround(x, z)));
   PEOPLE.build(); LIFE.build();
@@ -5322,6 +5338,7 @@ function buildCountry() {
   S.inter.push({ kind: 'fishing', p: FISH_SPOT.clone().add(V3(0, 0.5, 0)), r: 2.0 });
   S.inter.push({ kind: 'marbles', p: MARBLES.clone(), r: 2.3 }, { kind: 'kite', p: KITE_A.clone().add(V3(0, 0.5, 0)), r: 2.2 }, { kind: 'lantern', p: LANTERN_T.clone().add(V3(0, 0.6, 0)), r: 2.2 });
   for (const [id, p] of [[1, V3(31.4, 0.1, 14.6)], [2, V3(29.6, 1.75, -16.2)], [3, V3(-42, 0.9, -20)]]) if (!S.progress.mem.includes(id)) spawnMemory(id, p);
+  S.door2 = makeDoor(DOOR3, 0, 'schoolDoor', true); S.door = S.door2; setDoorGlow(0.6);
   S.door = makeDoor(DOOR2, Math.PI, 'returnDoor', true);
   setDoorGlow(0.6);
   setForm(true);
@@ -5426,6 +5443,8 @@ const PEOPLE = (() => {
   const bows = (c) => (R) => { const h = R.L ? 0.106 : 0.1; for (const s of [-1, 1]) mesh(R.head, SPH2, cmat(c, MT.CLOTH), s * h * 0.98, h * 0.98, -h * 0.28, 0.03, 0.022, 0.03); };
   const skirt = (c) => (R) => { const k = R.k; mesh(R.hips, shellG([[-0.36 * k, 0.27 * k], [-0.2 * k, 0.225 * k], [-0.04 * k, 0.18 * k], [0.09 * k, 0.142 * k]], 1.02, 0.85), cmat(c, MT.CLOTH)); };
   const all = (...f) => (R) => f.forEach((q) => q(R));
+  const aodai = (c) => (R) => { const k = R.k; mesh(R.hips, shellG([[-0.68 * k, 0.215 * k], [-0.45 * k, 0.2 * k], [-0.2 * k, 0.18 * k], [-0.03 * k, 0.17 * k], [0.1 * k, 0.142 * k]], 1.0, 0.72), cmat(c, MT.CLOTH)); mesh(R.neck, new T.CylinderGeometry(0.052 * k, 0.058 * k, 0.05 * k, 12, 1, true), cmat(c, MT.CLOTH), 0, 0.015 * k, 0); };
+  const glasses = (R) => { for (const s of [-1, 1]) mesh(R.head, new T.TorusGeometry(0.026, 0.004, 5, 14), cmat('#23201e', MT.GEN), s * 0.037, 0.113, 0.108); mesh(R.head, new T.CylinderGeometry(0.003, 0.003, 0.022, 5), cmat('#23201e', MT.GEN), 0, 0.115, 0.112, 1, 1, 1, 0, 0, Math.PI / 2); };
   const LOOK = {
     b0: kidS({ skin: '#d6a27d', top: '#c9503f', bottom: '#2f2f33' }), b1: kidS({ skin: '#c98f6c', top: '#d9b545', bottom: '#2b3d6e', k: 0.6 }), b2: kidS({ skin: '#dba985', top: '#6f94c2', bottom: '#4a3b2a', k: 0.68 }),
     b3: kidS({ skin: '#cf9a74', top: '#ece7da', bottom: '#27365f', ex: scarf('#c8312a') }), b4: kidS({ skin: '#c68d68', top: '#5f8f63', bottom: '#3b352e', k: 0.56 }),
@@ -5434,6 +5453,12 @@ const PEOPLE = (() => {
     g4: kidS({ skin: '#d9a782', top: '#e8b84a', bottom: '#4b3550', shorts: false, hairTufts: BOB, k: 0.57, lip: '#c86f68' }),
     m0: manS({ skin: '#b67f58', top: '#6b4a33', bottom: '#2a2624', ex: hat }), m1: manS({ skin: '#c08a62', top: '#d9d3c2', bottom: '#3c4350' }), m2: manS({ skin: '#ac7650', top: '#46586b', bottom: '#2c2a29', ex: hat, k: 0.95 }),
     w0: manS({ fem: true, k: 0.9, skin: '#cc9a74', top: '#7d4f7a', bottom: '#1f1d20', hairTufts: BUN, ex: hat }), w1: manS({ fem: true, k: 0.9, skin: '#c8946d', top: '#4f7f74', bottom: '#1f1d20', hairTufts: BUN, ex: hat }), w2: manS({ fem: true, k: 0.91, skin: '#d2a07a', top: '#b5656a', bottom: '#232124', hairTufts: BUN }),
+    // học sinh mặc đồng phục, khăn quàng đỏ
+    ub0: kidS({ skin: '#d6a27d', top: '#f3f0e8', bottom: '#27365f', ex: scarf('#c8312a') }), ub1: kidS({ skin: '#c8916c', top: '#f0ece2', bottom: '#27365f', k: 0.61, hairTufts: FR, ex: scarf('#c8312a') }), ub2: kidS({ skin: '#dcab88', top: '#f5f2ea', bottom: '#2c3a66', k: 0.68, ex: scarf('#c8312a') }),
+    ug0: kidS({ skin: '#e2b08c', top: '#f3f0e8', bottom: '#27365f', hairTufts: PIG, ex: all(skirt('#27365f'), scarf('#c8312a'), bows('#d8342c')), lip: '#c86f68' }), ug1: kidS({ skin: '#d8a680', top: '#f5f2ea', bottom: '#2c3a66', k: 0.62, hairTufts: BOB, ex: all(skirt('#2c3a66'), scarf('#c8312a')), lip: '#c86f68' }), ug2: kidS({ skin: '#dfae8a', top: '#f0ece2', bottom: '#27365f', k: 0.67, hairTufts: PONY, ex: all(skirt('#27365f'), scarf('#c8312a')), lip: '#c86f68' }),
+    an: kidS({ skin: '#dba985', top: '#cfe0ee', bottom: '#4a4550', shorts: false, hairTufts: BOB, k: 0.63, lip: '#c86f68' }),
+    co1: manS({ fem: true, k: 0.92, skin: '#dcae8a', top: '#8a4f9e', bottom: '#f1ede2', hairTufts: BUN, ex: aodai('#8a4f9e') }), co2: manS({ fem: true, k: 0.9, skin: '#d6a681', top: '#3f86a8', bottom: '#f1ede2', hairTufts: PONY, ex: aodai('#3f86a8') }), co3: manS({ fem: true, k: 0.9, skin: '#dfb18d', top: '#d27a8c', bottom: '#f1ede2', hairTufts: BOB, ex: aodai('#d27a8c') }),
+    thay: manS({ skin: '#c89370', top: '#eeeade', bottom: '#33363f', ex: glasses }), thay2: manS({ skin: '#b9835c', top: '#3f6fb0', bottom: '#2c3a66', k: 0.98 }),
     om: manS({ skin: '#bd8c68', hair: '#cfcac0', top: '#e4dfd2', bottom: '#d9d3c4', k: 0.92, ex: (R) => { mesh(R.head, SPH2, cmat('#e2ded4', MT.HAIR), 0, -0.005, 0.085, 0.034, 0.075, 0.026); } }), ow: manS({ fem: true, k: 0.86, skin: '#c4946f', hair: '#c4bfb6', top: '#5b4238', bottom: '#1f1d20', hairTufts: BUN }),
   };
   const baked = {};
@@ -5538,8 +5563,9 @@ const PEOPLE = (() => {
   const roadPts = (a, b, off) => { const r = []; for (let x = a; x <= b; x += 6) r.push([x, roadZ(x) + off]); return r; };
   const shoreAt = (x, z, dx, dz, D) => { let t = 0; for (let i = 0; i < 400; i++) { const d = islandD(x + dx * t, z + dz * t); if (d >= D) break; t += Math.max(0.1, (D - d) * 0.5); } return [x + dx * t, z + dz * t]; };
 
+  function reset() { for (const s of SC) for (const n of s.N) n.R.skel.dispose(); SC = []; spots = []; }
   function build() {
-    for (const s of SC) for (const n of s.N) n.R.skel.dispose(); SC = []; spots = []; const LITE = MOBILE;
+    reset(); const LITE = MOBILE;
     // ---- bắn bi
     { const s = scene_('bi', MARBLES.x, MARBLES.z, { lines: ['Tới lượt tớ rồi!', 'Bắn trúng viên xanh kìa!', 'Vào chơi bắn bi không?', 'Ăn gian, chân đè vạch rồi nha!'] }), mc = MARBLES, mb = [];
       const cols = ['#e64033', '#40b359', '#f2cc40', '#9959d9', '#d9ebff']; for (let i = 0; i < 5; i++) { const m = new T.Mesh(SPHN, new T.MeshStandardMaterial({ color: C(cols[i]), roughness: 0.08 })); m.scale.setScalar(0.04); s.g.add(m); mb.push({ m, h: V3(mc.x + [0.1, -0.22, 0.25, -0.05][i] || mc.x, mc.y + 0.04, mc.z + [0.05, 0.12, -0.18, -0.26][i] || mc.z) }); }
@@ -5658,6 +5684,9 @@ const PEOPLE = (() => {
       { const p = at(-4, -6), n = npc(s, 'm2', p[0], p[1], p[0] - dx * 2 + tx, p[1] - dz * 2 + tz, (n, dt, t) => { cross(n.R, 0.35); const w = Math.sin(t * 2.2); arm(n.R, 0, -0.75, -0.1, -0.95); arm(n.R, 1, -0.9 + w * 0.25, 0.05, -1.0 + w * 0.2); n.R.neck.rotation.x = 0.3; }, { free: false }); prop(n.R.root, 'luoi', (b) => { b.use(MT.STRAW).blob(0, 0.09, 0.5, 0.55, 0.11, 0.38, C('#a7a78c'), C('#6f7360'), 5, 0.45); b.use(MT.WOODX); for (let q = 0; q < 7; q++) b.blob(-0.42 + q * 0.14, 0.16, 0.42 + (q % 2) * 0.1, 0.035, 0.03, 0.03, C('#e8dcc0'), C('#c2a878'), q, 0); }); }
       if (!LITE || i === 0) { const p1 = at(0.2, -8), p2b = at(0, -2.6), n = npc(s, 'm0', p1[0], p1[1], null, null, (n, dt, t) => { pathWalk(n, dt, [p1, p2b], 0.95); walk(n, dt, Math.max(0.05, n.v || 0), false); arm(n.R, 1, -2.2, 0.1, -1.7); arm(n.R, 0, Math.sin(n.ph) * 0.35, 0.1, -0.25); n.bag.visible = n.dir < 0; }, { move: true }); n.bag = prop(n.R.chest, 'bao', (b) => b.use(MT.CLOTH).blob(0.16, 0.33, -0.03, 0.15, 0.13, 0.34, C('#d8cba6'), C('#a8976c'), 4, 0.25)); } });
 
+    seal();
+  }
+  function seal() {
     for (const s of SC) for (const n of s.N) if (n.nopush === false && !spots.includes(n)) spots.push(n);
     if (!el.length) for (let i = 0; i < 1; i++) { const d = document.createElement('div'); d.className = 'say'; document.body.appendChild(d); el.push({ d, n: null, t: 0, txt: '' }); }
     el.forEach((e) => { e.n = null; e.t = 0; e.d.style.opacity = 0; });
@@ -5666,7 +5695,7 @@ const PEOPLE = (() => {
   // ----- per frame -----
   const el = [], cp = V3(), v3 = V3(); let sayCD = 2, laughCD = 5, fr = 0;
   function update(dt) {
-    if (S.world !== 'country' || !SC.length) { for (const e of el) e.d.style.opacity = 0; return; }
+    if (S.world === 'village' || !SC.length) { for (const e of el) e.d.style.opacity = 0; return; }
     cp.copy(camera.position); fr++; const cut = MOBILE ? 0.72 : 1, dark = S.night > 0.6; if (S.cheerT > 0) S.cheerT -= dt;
     let talk = null, td = 7.5;
     for (let si = 0; si < SC.length; si++) { const s = SC[si];
@@ -5685,7 +5714,7 @@ const PEOPLE = (() => {
         R.chest.scale.setScalar(1 + Math.sin(S.t * 1.8 + n.sd) * 0.008);
         const dx = P.pos.x - n.x, dz = P.pos.z - n.z, dd = Math.hypot(dx, dz); let ty = (Math.sin(S.t * 0.55 + n.sd) + 0.6 * Math.sin(S.t * 1.27 + n.sd * 3)) * 0.34; R.neck.rotation.x += 0.07 * Math.sin(S.t * 1.6 + n.sd * 2);
         if (!n.nohead && dd < 5.5 && (n.free || s.hello > 0)) { let w = Math.atan2(dx, dz) - n.yaw; w = Math.atan2(Math.sin(w), Math.cos(w)); if (Math.abs(w) < 1.9) ty = clamp(w, -1.05, 1.05); }
-        R.neck.rotation.y = ny0 + (ty - ny0) * Math.min(1, h * 5); R.mesh.visible = S.mode !== 'game' || D2(cp, n.x, n.z) > 1.15; R.mesh.castShadow = dd < (MOBILE ? 12 : 30);
+        R.neck.rotation.y = ny0 + (ty - ny0) * Math.min(1, h * 5); R.mesh.visible = D2(cp, n.x, n.z) > (S.mode === 'game' && MG && !MG.kind.startsWith('talk') ? 1.15 : 0.65); R.mesh.castShadow = !n.noShadow && dd < (MOBILE ? 12 : 30);
       }
       if (s.tick) s.tick(h, S.t);
       if (pd < td) { td = pd; talk = s; }
@@ -5702,7 +5731,9 @@ const PEOPLE = (() => {
   }
   // animals keep out of the play spots
   const block = (x, z, r) => { if (BEDS.some((q) => bedD(x, z, q) > -r)) return true; for (const s of SC) if (!s.move && D2(s.c, x, z) < r + (s.name === 'rong' ? 3.6 : 2.2)) return true; return false; };
-  return { build, update, block, human, get scenes() { return SC; }, sc: null };
+  const broomG = (b) => { b.use(MT.WOODV).cyl(V3(0, 0.55, 0), V3(0, -0.35, 0), 0.012, 0.012, BAM, BAM, 6); b.use(MT.STRAW); for (let i = 0; i < 16; i++) b.cyl(V3(0, -0.3, 0), V3((i / 15 - 0.5) * 0.36, -0.72, ((i * 7) % 5 - 2) * 0.02), 0.004, 0.01, C('#b8975a'), C('#8c6e3e'), 4); };
+  const kit = { scene: scene_, npc, stand, squat, bench, cross, arm, clap, cheer, walk, pace, steer, pathWalk, prop, stoolG, broomG };
+  return { build, reset, seal, kit, update, block, human, get scenes() { return SC; }, sc: null };
 })();
 // ---------- cuộc sống trong làng: trâu bò, lợn ỉ, gà vịt thả rông, thuyền bè ven sông ----------
 const LIFE = (() => {
@@ -5980,7 +6011,8 @@ S.daylight = 1; S.night = 0;
 function updateEnv(dt) {
   // the story now lives in one long summer night: 19:30 → 04:30, then the night begins again
   // Phố Cũ is always night; the summer of Chapter 1 begins at noon and turns slowly into a long night
-  if (S.world === 'country' && !S.countryNight) { S.hour += dt / 50; if (S.hour >= 19.4) S.countryNight = true; }
+  if (S.world === 'school') S.hour = clamp(S.hour + dt / 260, 7.6, 10.5);
+  else if (S.world === 'country' && !S.countryNight) { S.hour += dt / 50; if (S.hour >= 19.4) S.countryNight = true; }
   else { S.hour = (S.hour + dt / 150) % 24; if (S.hour > 4.6 && S.hour < 19.4) S.hour = 19.4; }
   const a = (S.hour - 6) / 12 * Math.PI, sun = V3(-Math.cos(a), Math.sin(a), -0.42).normalize(), e = sun.y;
   S.daylight = smooth(-0.1, 0.3, e); S.night = 1 - smooth(-0.22, 0, e);
@@ -5997,7 +6029,7 @@ function updateEnv(dt) {
   hemi.intensity = lerp(0.4 + 0.62 * S.daylight, 0.42, S.night);
   scene.fog.color.copy(hor.clone().lerp(top, 0.18));
   skyU.uT.value = S.t; skyU.uN.value = S.night; skyU.uMoonD.value.set(-sun.x, Math.max(-sun.y, 0.35), 0.3).normalize();
-  scene.fog.density = (S.world === 'country' ? 0.0022 : 0.004) + S.night * 0.003;
+  scene.fog.density = (S.world !== 'village' ? 0.0022 : 0.004) + S.night * 0.003;
   sky.position.copy(camera.position);
   clouds.position.set(camera.position.x, 0, camera.position.z);
   backdrop.position.set(camera.position.x, 0, camera.position.z);
@@ -6036,7 +6068,8 @@ function updateQuest() {
   const p = P.pos, court = p.x < -10 && p.z > -8 && p.z < 8, chalk = V3(-8.5, 0.2, -5.5), hole = V3(-10, 0.6, -0.3), key = V3(-27, 5, -5), door = V3(0, 1.4, -43.4);
   if (p.distanceTo(chalk) < 3 || court) S.sawChalk = true;
   let g;
-  if (S.world === 'village') {
+  if (S.world === 'school') g = SCHOOL.guide(p);
+  else if (S.world === 'village') {
     if (!pr.key) {
       const h = 'Phố Cũ — Tìm chiếc chìa khóa';
       if (!court && !S.sawChalk) g = [h, 'Bước 1/4: Đi dọc bãi cỏ BÊN TRÁI con đường lát gạch, tìm hình ô lò cò trẻ con vẽ phấn trên sân đá.', chalk, 'key'];
@@ -6059,7 +6092,7 @@ function updateQuest() {
     todo.push(...STORY.todo(p));
     if (STORY.busy) todo.splice(0, todo.length, ...STORY.todo(p));
     todo.sort((a, b) => (STORY.busy ? 0 : a[0].distanceTo(p) - b[0].distanceTo(p)));
-    g = todo.length ? ['Chương 1 — Mùa Hè Bất Tận', todo[0][1], todo[0][0], todo[0][2]] : ['Chương 1 — Mùa Hè Bất Tận', 'Chương 1 đã hoàn thành! Các trò chơi vẫn còn đó để chơi lại bất cứ lúc nào. Đâu đó, một cánh cửa khác đang chờ bạn...', null];
+    g = todo.length ? ['Chương 1 — Mùa Hè Bất Tận', todo[0][1], todo[0][0], todo[0][2]] : ['Chương 1 — Mùa Hè Bất Tận', 'Chương 1 đã hoàn thành! Các trò chơi vẫn còn đó để chơi lại bất cứ lúc nào. Chương 2 đang chờ: bước qua cánh cổng đá trước sân trường cũ.', DOOR3.clone().add(V3(0, 1.4, 0.6))];
   }
   guide = { head: g[0], step: g[1], target: g[2], qid: g[3] || null };
   const t = guide.target, show = S.guide && S.mode === 'explore' && t && Math.hypot(t.x - p.x, t.z - p.z) > 2;
@@ -6079,9 +6112,9 @@ function updateHud() {
   $('hud').style.display = show ? '' : 'none';
   if (!show) return;
   setText('obj', `${guide.head}\n${guide.step}\n${S.guide ? dirLine() : '(Chỉ dẫn đang tắt — nhấn G để bật)'}`);
-  setText('mem', `Ký ức  ${pr.mem.length}/${MEM.length}`);
+  setText('mem', S.world === 'school' ? `Việc tốt  ${SCHOOL.count()}/5` : `Ký ức  ${pr.mem.length}/${MEM.length}`);
   const tk = (b) => (b ? '[x]' : '[  ]');
-  setText('journal', S.journal ? `NHIỆM VỤ  (J ẩn/hiện)\nPhố Cũ\n${tk(pr.key)} Tìm chiếc chìa khóa\n${tk(pr.door)} Mở cánh cửa cổ\nChương 1 — Mùa Hè Bất Tận\n${tk(pr.mem.includes(0))} Ký ức: Cuộn băng cát-sét\n${tk(pr.fish >= 3)} Câu được 3 con cá (${Math.min(pr.fish, 3)}/3)\n${tk(pr.mem.includes(1))} Ký ức: Con thuyền giấy\n${tk(pr.mem.includes(2))} Ký ức: Chiếc đèn ông sao cũ\n${tk(pr.mem.includes(3))} Ký ức: Cuốn vở cũ\n${tk(pr.mem.includes(4))} Ký ức: Tát mương bắt cá\n${tk(pr.marbles)} Trò chơi: Bắn bi\n${tk(pr.kite)} Trò chơi: Thả diều\n${tk(pr.lantern !== null)} Trò chơi: Làm đèn ông sao${STORY.journal()}` : '');
+  setText('journal', S.journal && S.world === 'school' ? SCHOOL.journal() : S.journal ? `NHIỆM VỤ  (J ẩn/hiện)\nPhố Cũ\n${tk(pr.key)} Tìm chiếc chìa khóa\n${tk(pr.door)} Mở cánh cửa cổ\nChương 1 — Mùa Hè Bất Tận\n${tk(pr.mem.includes(0))} Ký ức: Cuộn băng cát-sét\n${tk(pr.fish >= 3)} Câu được 3 con cá (${Math.min(pr.fish, 3)}/3)\n${tk(pr.mem.includes(1))} Ký ức: Con thuyền giấy\n${tk(pr.mem.includes(2))} Ký ức: Chiếc đèn ông sao cũ\n${tk(pr.mem.includes(3))} Ký ức: Cuốn vở cũ\n${tk(pr.mem.includes(4))} Ký ức: Tát mương bắt cá\n${tk(pr.marbles)} Trò chơi: Bắn bi\n${tk(pr.kite)} Trò chơi: Thả diều\n${tk(pr.lantern !== null)} Trò chơi: Làm đèn ông sao${STORY.journal()}` : '');
   $('journal').style.display = S.journal ? '' : 'none';
   $('help').style.display = S.help ? '' : 'none';
 }
@@ -6089,6 +6122,8 @@ function updateHud() {
 // ---------- interaction ----------
 let focus = null;
 function label(it) {
+  if (S.world === 'school') return SCHOOL.label(it);
+  if (it.kind === 'schoolDoor') return '[E]  Bước vào Chương 2: Sân Trường Ngày Ấy';
   switch (it.kind) {
     case 'key': return '[E]  Nhặt chiếc chìa khóa cũ';
     case 'cityDoor': return pr.key ? '[E]  Mở khóa cánh cửa' : '[E]  Xem cánh cửa';
@@ -6112,7 +6147,10 @@ function interact() {
   if (!focus || !hit('KeyE')) return;
   const it = focus;
   const remove = () => { W.remove(it.obj); S.inter.splice(S.inter.indexOf(it), 1); };
-  if (it.kind === 'key') { pr.key = true; remove(); toast('Bạn tìm thấy một chiếc chìa khóa bằng đồng.\nNó ấm áp, như bàn tay ai đó bạn từng nắm.'); Snd.sfx('chime'); setDoorGlow(1); save(); }
+  if (it.door) S.door = it.door;
+  if (S.world === 'school') SCHOOL.interact(it);
+  else if (it.kind === 'schoolDoor') { if (STORY.busy) toast('Đang bị đuổi, chạy đã rồi tính!'); else startTransition('school'); }
+  else if (it.kind === 'key') { pr.key = true; remove(); toast('Bạn tìm thấy một chiếc chìa khóa bằng đồng.\nNó ấm áp, như bàn tay ai đó bạn từng nắm.'); Snd.sfx('chime'); setDoorGlow(1); save(); }
   else if (it.kind === 'memory') { if (!pr.mem.includes(it.id)) pr.mem.push(it.id); remove(); toast('Tìm thấy ký ức: ' + MEM[it.id].name + '\n' + MEM[it.id].text); Snd.sfx('chime'); save(); }
   else if (it.kind === 'cityDoor') { if (pr.key) { pr.door = true; startTransition('country'); } else toast('Cánh cửa đã khóa.\nQua lỗ khóa: ánh sáng ấm áp và tiếng ve sầu râm ran...\nHãy tìm chiếc chìa khóa trước đã.'); }
   else if (it.kind === 'returnDoor') { if (STORY.busy) toast('Đang bị đuổi, chạy đã rồi tính!'); else startTransition('village'); }
@@ -6140,7 +6178,7 @@ function updateMotes(dt) {
   motes.p.geometry.attributes.position.needsUpdate = true;
 }
 function startTransition(to) {
-  S.tr = { t: 0, to, door: S.door, camStart: camera.position.clone(), switched: false };
+  S.tr = { t: 0, to, from: S.world, door: S.door, camStart: camera.position.clone(), switched: false };
   S.mode = 'transition'; Snd.sfx('door'); if (document.pointerLockElement) document.exitPointerLock();
 }
 function runTransition(dt) {
@@ -6154,7 +6192,8 @@ function runTransition(dt) {
     if (t > 0.5) emit(d.pos.clone().add(V3(0, 1.3, 0)), d.normal, 70, dt);
     if (t >= 3) {
       tr.switched = true;
-      if (tr.to === 'country') { buildCountry(); P.pos.set(4, 0.04, 1.2); S.rig.yaw = -0.93; S.hour = 12; S.countryNight = false; }
+      if (tr.to === 'school') { buildSchool(); P.pos.set(0, 0, 19.6); S.rig.yaw = 0; S.hour = 7.8; S.countryNight = false; }
+      else if (tr.to === 'country') { buildCountry(); P.pos.set(4, 0.04, 1.2); S.rig.yaw = -0.93; S.hour = 12; S.countryNight = false; if (tr.from === 'school') { P.pos.set(DOOR3.x, 0.04, DOOR3.z + 3.2); S.rig.yaw = Math.PI; S.door = S.door2; } }
       else { buildVillage(); P.pos.set(0, 0, -41.4); S.rig.yaw = Math.PI; S.hour = 22; }
       P.vel.set(0, 0, 0); P.facing = S.rig.yaw + Math.PI; S.rig.pitch = -0.3;
       tr.door = S.door; tr.door.pivot.rotation.y = -1.85;
@@ -6164,7 +6203,7 @@ function runTransition(dt) {
     tr.door.pivot.rotation.y = -1.85 * (1 - smooth(4.2, 5.6, t));
     if (t < 4.6) emit(tr.door.pos.clone().add(V3(0, 1.3, 0)), tr.door.normal, 50, dt);
     followCam(dt, false);
-    if (!tr.card && t > 3.6) { tr.card = true; tr.to === 'country' ? chapter('Mùa Hè Bất Tận', 'Chương 1') : chapter('Phố Cũ', 'Mọi người đã rời đi, nhưng ký ức thì ở lại'); }
+    if (!tr.card && t > 3.6) { tr.card = true; tr.to === 'school' ? chapter('Sân Trường Ngày Ấy', 'Chương 2') : tr.to === 'country' ? chapter('Mùa Hè Bất Tận', 'Chương 1') : chapter('Phố Cũ', 'Mọi người đã rời đi, nhưng ký ức thì ở lại'); }
     if (t >= 5.6) { $('fade').style.opacity = 0; S.mode = 'explore'; save(); }
   }
 }
@@ -6455,8 +6494,8 @@ function loadData() { try { return JSON.parse(localStorage.getItem(SAVE_KEY) || 
 function applySave(d) {
   if (!d) return false;
   Object.assign(pr, d.progress || {});
-  (d.world === 'country' ? buildCountry : buildVillage)();
-  P.pos.set(...(d.pos || [0, 0, 38])); P.vel.set(0, 0, 0); S.rig.yaw = d.yaw || 0; S.hour = d.hour || 20.3; S.countryNight = !(d.world === 'country' && S.hour > 4.6 && S.hour < 19.4); if (d.world !== 'country' && S.hour > 4.6 && S.hour < 19.4) S.hour = 20.3; P.facing = S.rig.yaw + Math.PI;
+  (d.world === 'school' ? buildSchool : d.world === 'country' ? buildCountry : buildVillage)();
+  P.pos.set(...(d.pos || [0, 0, 38])); P.vel.set(0, 0, 0); S.rig.yaw = d.yaw || 0; S.hour = d.hour || 20.3; S.countryNight = !(d.world === 'country' && S.hour > 4.6 && S.hour < 19.4); if (d.world === 'school') { S.hour = clamp(d.hour || 7.8, 7.6, 10.5); S.countryNight = false; } else if (d.world !== 'country' && S.hour > 4.6 && S.hour < 19.4) S.hour = 20.3; P.facing = S.rig.yaw + Math.PI;
   return true;
 }
 try { window.claude?.hot?.snapshot?.(() => (S.mode === 'title' ? null : snapshot())); } catch (e) {}
@@ -6465,12 +6504,13 @@ try { window.claude?.hot?.snapshot?.(() => (S.mode === 'title' ? null : snapshot
 function begin(cont) {
   Snd.start();
   if (cont) { applySave(loadData()); toast('Chào mừng bạn trở lại.'); }
-  else { Object.assign(pr, { key: false, door: false, mem: [], marbles: false, marblesBest: 0, kite: false, kiteBest: 0, lantern: null, fish: 0, fishBest: 0, fishKind: 0, ev: null }); buildVillage(); P.pos.set(0, 0, 38); S.rig.yaw = 0; S.hour = 20.3; P.facing = Math.PI; }
+  else { Object.assign(pr, { key: false, door: false, mem: [], marbles: false, marblesBest: 0, kite: false, kiteBest: 0, lantern: null, fish: 0, fishBest: 0, fishKind: 0, ev: null, ch2: null }); buildVillage(); P.pos.set(0, 0, 38); S.rig.yaw = 0; S.hour = 20.3; P.facing = Math.PI; }
   S.rig.pitch = -0.3; S.rig.tdist = 5.5; S.mode = 'explore'; $('title').style.display = 'none';
   if (!cont) STORY.intro();
 }
 $('newBtn').onclick = () => begin(false);
 $('contBtn').onclick = () => begin(true);
+$('ch2Btn').onclick = () => { Snd.start(); applySave(loadData()); pr.door = pr.key = true; buildSchool(); P.pos.set(0, 0, 19.6); P.vel.set(0, 0, 0); S.rig.yaw = 0; P.facing = Math.PI; S.hour = 7.8; S.countryNight = false; S.rig.pitch = -0.2; S.rig.tdist = 5; S.mode = 'explore'; $('title').style.display = 'none'; chapter('Sân Trường Ngày Ấy', 'Chương 2'); };
 $('contBtn').style.display = loadData() ? '' : 'none';
 if (MOBILE) $('skipH').textContent = 'Chạm để bỏ qua';
 if (MOBILE) $('hint').textContent = 'Màn hình dọc: cần gạt bên trái để đi (đẩy hết cỡ để chạy), vuốt màn hình để nhìn quanh, nút bên phải để nhảy và tương tác.';
@@ -6503,7 +6543,7 @@ function tick(raw, skipDraw) {
   if (S.mode === 'transition') runTransition(dt);
   if (S.mode === 'cutscene') STORY.runCut(dt);
   if (S.mode === 'explore' || S.mode === 'title') followCam(dt, S.mode === 'title');
-  STORY.update(dt); LIFE.update(dt); PEOPLE.update(dt);
+  STORY.update(dt); LIFE.update(dt); PEOPLE.update(dt); SCHOOL.update(dt);
   animate(dt);
   for (const a of anim) a.update(dt);
   updateMotes(dt); updateQuest(); updateHud(); Touch.update();
@@ -6513,9 +6553,9 @@ function tick(raw, skipDraw) {
   lanternLight.intensity = 0.3 + 0.9 * S.night;
   if (toastT > 0) { toastT -= dt; $('toast').style.opacity = smooth(0, 0.8, toastT) * (1 - smooth(6, 6.5, toastT)); } else $('toast').style.opacity = 0;
   if (chapT > 0) { chapT -= dt; $('chapter').style.opacity = smooth(0, 1.2, chapT) * (1 - smooth(4.3, 5.5, chapT)); } else $('chapter').style.opacity = 0;
-  const pp = P.pos, water = S.world === 'village' ? 1 - smooth(6, 26, Math.hypot(pp.x - POND1.x, pp.z - POND1.z)) : Math.max(1 - smooth(6, 28, Math.hypot(pp.x - POND.x, pp.z - POND.z)), 1 - smooth(4, 34, -islandD(pp.x, pp.z)));
+  const pp = P.pos, water = S.world === 'school' ? 0 : S.world === 'village' ? 1 - smooth(6, 26, Math.hypot(pp.x - POND1.x, pp.z - POND1.z)) : Math.max(1 - smooth(6, 28, Math.hypot(pp.x - POND.x, pp.z - POND.z)), 1 - smooth(4, 34, -islandD(pp.x, pp.z)));
   Snd.update(dt, { world: S.world, day: S.daylight, night: S.night, water, music: S.mode === 'game' ? 0.5 : 1 });
-  const stEl = document.getElementById('stamp'); if (stEl) { const tx = S.world === 'country' ? "'89  6 14" : "'86  8 15"; if (stEl.textContent !== tx) stEl.textContent = tx; }
+  const stEl = document.getElementById('stamp'); if (stEl) { const tx = S.world === 'school' ? "'90  5 12" : S.world === 'country' ? "'89  6 14" : "'86  8 15"; if (stEl.textContent !== tx) stEl.textContent = tx; }
   REAL.update();
   if (!skipDraw) Post.render(S.t);
   pressed.clear(); mouseDX = mouseDY = 0; wheel = 0; mouseClicked = false;
@@ -6738,7 +6778,7 @@ const STORY = (() => {
         const glow = new T.Sprite(new T.SpriteMaterial({ map: glowTex, color: 0xc8ff70, transparent: true, opacity: 0.35, depthWrite: false, blending: T.AdditiveBlending })); glow.scale.set(1.6, 1.6, 1); pts.add(glow);
         const it = { kind: 'firefly', id: i, p: c.clone(), r: 2.0, obj: pts }; S.inter.push(it); A.flies.push({ pts, pos, seed: i * 7.1 });
       });
-    } else {
+    } else if (S.world === 'village') {
       // a bin of old cans with a stray cat inside, an old radio on a stool
       const b = new B();
       b.use(MT.RUST).cyl(V3(-9.5, 0, 30.6), V3(-9.5, 0.75, 30.6), 0.32, 0.3, C('#4f5a55'), C('#66706a'), 14);
@@ -7053,7 +7093,7 @@ const STORY = (() => {
     const n = S.night, sun = skyU.sun.value, dir = V3(-sun.x, Math.max(-sun.y, 0.35), 0.3).normalize();
     stars.position.copy(camera.position); stars.material.opacity = smooth(0.3, 0.9, n) * (0.85 + 0.15 * Math.sin(S.t * 0.7));
     moon.visible = n > 0.2; moon.position.copy(camera.position).addScaledVector(dir, 820); moon.lookAt(camera.position);
-    if (S.mode === 'explore' || S.mode === 'cutscene') { if (S.world === 'country') updateCountry(dt); else updateVillage(dt); }
+    if (S.mode === 'explore' || S.mode === 'cutscene') { if (S.world === 'country') updateCountry(dt); else if (S.world === 'village') updateVillage(dt); else fearT = 0; }
     questCD = Math.max(0, questCD - dt);
     if (S.mode === 'explore' && !act && questCD <= 0 && guide.qid && QUESTS[guide.qid] && !ev().seen[guide.qid] && (S.world === 'village' || ev().arrive) && !(S.world === 'village' && A.wmS && ['flicker', 'dark', 'after', 'jump'].includes(A.wmS))) questIntro(guide.qid, guide.target);
     const ft = fearHold >= 0 ? fearHold : fearT; fear += (ft - fear) * (1 - Math.exp(-(ft > fear ? 2.5 : 1.2) * dt));
@@ -7085,9 +7125,292 @@ const STORY = (() => {
     if (it.kind === 'firefly') { if (S.night < 0.4) toast('Đom đóm chỉ bay ra khi trời tối.'); else firefly(it); return true; }
     return false;
   }
-  return { update, runCut, intro, todo, journal, interactKind, get busy() { return !!act; }, get act() { return act; }, get A() { return A; }, get cut() { return cut; }, glowTex };
+  return { play, update, runCut, intro, todo, journal, interactKind, get busy() { return !!act; }, get act() { return act; }, get A() { return A; }, get cut() { return cut; }, glowTex };
 })();
 window.__dbg.STORY = STORY;
+// ======================= CHƯƠNG 2: Sân Trường Ngày Ấy =======================
+const TEACH = ['Yêu Tổ quốc, yêu đồng bào', 'Học tập tốt, lao động tốt', 'Đoàn kết tốt, kỷ luật tốt', 'Giữ gìn vệ sinh thật tốt', 'Khiêm tốn, thật thà, dũng cảm'];
+const SCH = { x0: -17, w: 8.5, front: -17, back: -24, cor: -14.6, fl: 0.25, h: 3.35 };
+const roomX = (i) => SCH.x0 + i * SCH.w;
+const SCHOOL = (() => {
+  const K = PEOPLE.kit, DEF = { arrive: false, lesson: false, score: 0, flag: false, can: false, water: [], trash: [], bin: false, friend: 0, purse: 0, done: false },
+    ch = () => { const c = pr.ch2 || (pr.ch2 = {}); for (const k in DEF) if (c[k] === undefined) c[k] = Array.isArray(DEF[k]) ? [] : DEF[k]; return c; };   // always the same object, so handlers can keep it
+  const POLE = V3(0, 0, -5.5), BEDS2 = [V3(-20.6, 0, -8), V3(-20.6, 0, -4), V3(-20.6, 0, 0)], CAN = V3(-17.6, 0, -10.6), BENCH = V3(-14.6, 0, 7.4), NOTE = V3(17.4, 0.05, 16.2), PURSE = V3(5.6, 0.3, -15.7), TPT = V3(11.8, 0, -12.2), BIN = V3(8.6, 0, -13.2), DRUM = V3(16.2, 0, -15.6), ROPE = V3(-6, 0, 9);
+  const TRASH = [V3(-3.5, 0, 3), V3(3.8, 0, 6.5), V3(9.5, 0, 1.5), V3(-9.5, 0, -8.5), V3(5.5, 0, -10), V3(-2.5, 0, 14.5), V3(11.5, 0, 12), V3(-11, 0, 15)];
+  const SEAT = V3(roomX(0) + 3.2 + 0.47, 0, -21.55);
+  let A = {}, C5 = { stand: 0, clap: 0 };
+
+  // ---- painted canvases: blackboards, slogans, signs
+  function plane(w, h, draw, o = {}) {
+    const cv = document.createElement('canvas'), s = o.res || 170; cv.width = Math.round(w * s); cv.height = Math.round(h * s); const g = cv.getContext('2d'); draw(g, cv.width, cv.height);
+    const t = new T.CanvasTexture(cv); t.encoding = T.sRGBEncoding; t.anisotropy = 8; const m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshStandardMaterial({ map: t, roughness: 0.9 })); m.receiveShadow = true; W.add(m); m.redraw = (f) => { f(g, cv.width, cv.height); t.needsUpdate = true; }; return m;
+  }
+  const boardBg = (g, w, h, seed) => { const r = rng(seed); g.fillStyle = '#24392f'; g.fillRect(0, 0, w, h); for (let i = 0; i < 60; i++) { g.fillStyle = `rgba(220,230,220,${0.012 + r() * 0.03})`; g.beginPath(); g.ellipse(r() * w, r() * h, 30 + r() * 110, 12 + r() * 30, r() * 3, 0, TAU); g.fill(); } };
+  const chalk = (g, s, x, y, size, col = '#f3f1e6', al = 'left', maxW) => { g.fillStyle = col; g.textAlign = al; g.textBaseline = 'middle'; g.font = `600 ${size}px "Be Vietnam Pro", sans-serif`; g.fillText(s, x, y, maxW); };
+  const lessonBoard = (n) => (g, w, h) => {
+    boardBg(g, w, h, 5); chalk(g, 'Giáo dục công dân', w / 2, h * 0.1, h * 0.075, '#f6e7a8', 'center'); chalk(g, 'NĂM ĐIỀU BÁC HỒ DẠY', w / 2, h * 0.24, h * 0.105, '#ffffff', 'center'); g.fillStyle = 'rgba(246,231,168,.8)'; g.fillRect(w * 0.27, h * 0.315, w * 0.46, 2.5);
+    for (let i = 0; i < n; i++) chalk(g, `${i + 1}.  ${TEACH[i]}`, w * 0.13, h * (0.41 + i * 0.118), h * 0.088, i === n - 1 && n < 5 ? '#ffe28a' : '#f3f1e6', 'left', w * 0.78);
+  };
+  const sign = (txt, bg, fg, border = true) => (g, w, h) => { g.fillStyle = bg; g.fillRect(0, 0, w, h); if (border) { g.strokeStyle = fg; g.lineWidth = h * 0.04; g.strokeRect(h * 0.08, h * 0.08, w - h * 0.16, h - h * 0.16); } g.fillStyle = fg; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `800 ${h * 0.5}px "Be Vietnam Pro", sans-serif`; g.fillText(txt, w / 2, h * 0.53, w * 0.9); };
+
+  // ---- the schoolhouse
+  const LIME = C('#d8b25c'), LIME2 = C('#c79c48'), CREAM = C('#e9e2cb'), DADO = C('#7ea48c'), SHUT = C('#3f7360'), TILE = C('#b4573a'), WOODC = C('#7b5636'), CEM = C('#b3aa97');
+  function wallX(b, z, xa, xb, op, inner) {      // wall along x with door/window openings [x, w, y0, y1]; inner: +1 / -1 side of the classroom, 0 none
+    const y0 = SCH.fl, y1 = SCH.fl + SCH.h, put = (x0, x1, a, c) => { if (x1 - x0 < 0.02 || c - a < 0.02) return; bx(b, MT.GEN, (x0 + x1) / 2, (a + c) / 2, z - inner * 0.05, x1 - x0, c - a, 0.14, LIME2, LIME);
+      if (inner) { const lo = Math.min(c, y0 + 1.05), zz = z + inner * 0.06; if (lo > a) bx(b, MT.GEN, (x0 + x1) / 2, (a + lo) / 2, zz, x1 - x0, lo - a, 0.09, DADO); if (c > lo) bx(b, MT.GEN, (x0 + x1) / 2, (Math.max(a, lo) + c) / 2, zz, x1 - x0, c - Math.max(a, lo), 0.09, CREAM); }
+      S.cols.push(box3(x0, z - 0.12, x1, z + 0.12, c, a - (a < 0.6 ? 1 : 0))); };
+    let x = xa; for (const [cx, w, a, c] of op) { put(x, cx - w / 2, y0, y1); put(cx - w / 2, cx + w / 2, y0, y0 + a); put(cx - w / 2, cx + w / 2, y0 + c, y1); x = cx + w / 2; } put(x, xb, y0, y1);
+  }
+  const wallZ = (b, x, za, zb, ext) => { const y0 = SCH.fl, y1 = y0 + SCH.h, zc = (za + zb) / 2, L = zb - za; bx(b, MT.GEN, x, (y0 + y1) / 2, zc, 0.1, SCH.h, L, LIME2, LIME); for (const s of [-1, 1]) { if (ext === s) continue; bx(b, MT.GEN, x + s * 0.07, y0 + 0.525, zc, 0.06, 1.05, L, DADO); bx(b, MT.GEN, x + s * 0.07, (y0 + 1.05 + y1) / 2, zc, 0.06, SCH.h - 1.05, L, CREAM); } S.cols.push(box3(x - 0.12, za, x + 0.12, zb, y1)); };
+  function shutter(b, x, z, w, h, y, out) { for (const s of [-1, 1]) { const f = frameAt(x + s * w / 2, z, s * (out > 0 ? 1.95 : -1.95) + (s > 0 ? 0 : 0)); withFrame(b, f, () => { bx(b, MT.WOODV, -s * w / 4, y + h / 2, 0, w / 2, h, 0.035, SHUT.clone().multiplyScalar(0.85)); for (let k = 0; k < 9; k++) bx(b, MT.WOODX, -s * w / 4, y + 0.1 + k * (h - 0.16) / 9, 0.02, w / 2 - 0.12, 0.05, 0.02, SHUT, null, 0, 0.5); }); } }
+  function building(b) {
+    const X0 = SCH.x0, X1 = X0 + 4 * SCH.w, zc = (SCH.back + SCH.cor) / 2, fy = SCH.fl, top = fy + SCH.h;
+    bx(b, MT.CONC, 0, fy / 2 - 0.2, zc, X1 - X0 + 0.5, fy + 0.4, SCH.cor - SCH.back + 0.6, CEM.clone().multiplyScalar(0.75), CEM); bx(b, MT.CONC, 0, 0.06, SCH.cor + 0.55, X1 - X0 + 0.5, 0.13, 0.5, CEM);
+    const back = [], front = []; for (let i = 0; i < 4; i++) { const x = roomX(i); back.push([x + 3.2, 1.5, 1.05, 2.4], [x + 6.2, 1.5, 1.05, 2.4]); front.push([x + 1.35, 1.25, 0, 2.45], [x + 4.0, 1.5, 1.05, 2.4], [x + 6.7, 1.5, 1.05, 2.4]); }
+    wallX(b, SCH.back, X0, X1, back, 1); wallX(b, SCH.front, X0, X1, front, -1);
+    for (let i = 0; i <= 4; i++) wallZ(b, roomX(i), SCH.back, SCH.front, i === 0 ? -1 : i === 4 ? 1 : 0);
+    for (const [x, w, a, c] of front) if (a) { shutter(b, x, SCH.front + 0.14, w, c - a, fy + a, 1); for (let k = 0; k < 6; k++) bx(b, MT.RUST, x - w / 2 + (k + 0.5) * w / 6, fy + (a + c) / 2, SCH.front, 0.022, c - a, 0.022, C('#4e5a55')); }
+      else { for (const s of [-1, 1]) withFrame(b, frameAt(x + s * w / 2, SCH.front + 0.1, s * 1.75), () => bx(b, MT.WOODV, -s * w / 4, fy + c / 2, 0, w / 2, c - 0.04, 0.045, SHUT.clone().multiplyScalar(0.9), SHUT)); }
+    for (const [x, w, a, c] of back) { shutter(b, x, SCH.back - 0.14, w, c - a, fy + a, -1); for (let k = 0; k < 6; k++) bx(b, MT.RUST, x - w / 2 + (k + 0.5) * w / 6, fy + (a + c) / 2, SCH.back, 0.022, c - a, 0.022, C('#4e5a55')); }
+    // corridor pillars, ceiling, tiled roof
+    for (let i = 0; i <= 8; i++) { const x = X0 + 0.2 + i * (X1 - X0 - 0.4) / 8; bx(b, MT.GEN, x, fy + SCH.h / 2, SCH.cor + 0.02, 0.26, SCH.h, 0.26, LIME2, LIME); bx(b, MT.CONC, x, fy + 0.15, SCH.cor + 0.02, 0.36, 0.3, 0.36, CEM); S.cols.push(box3(x - 0.13, SCH.cor - 0.12, x + 0.13, SCH.cor + 0.16, top)); }
+    bx(b, MT.GEN, 0, top + 0.05, zc + 0.1, X1 - X0 + 0.3, 0.1, SCH.cor - SCH.back + 0.8, CREAM); bx(b, MT.GEN, 0, top - 0.12, SCH.cor + 0.02, X1 - X0, 0.3, 0.24, LIME);
+    S.cols.push(box3(X0 - 0.4, SCH.back - 0.6, X1 + 0.4, SCH.cor + 0.8, top + 2.4, top));
+    const ry = top + 2.35, zR = zc + 0.1, half = (SCH.cor - SCH.back) / 2 + 0.85, L = Math.hypot(half, ry - top) + 0.1, an = Math.atan2(ry - top, half);
+    for (const s of [-1, 1]) { bx(b, MT.TILE, 0, (ry + top) / 2 + 0.05, zR + s * half / 2, X1 - X0 + 1.1, 0.12, L, TILE.clone().multiplyScalar(0.8), TILE, 0, s * an); for (let k = 0; k < 110; k++) { const x = X0 - 0.5 + k * (X1 - X0 + 1) / 109; b.use(MT.GEN).cyl(V3(x, ry + 0.09, zR), V3(x, top + 0.02, zR + s * (half + 0.03)), 0.085, 0.085, TILE.clone().multiplyScalar(0.7 + 0.45 * vnoise(k * 1.7, s, 8)), TILE, 5); } }
+    b.use(MT.GEN).cyl(V3(X0 - 0.6, ry + 0.12, zR), V3(X1 + 0.6, ry + 0.12, zR), 0.13, 0.13, TILE, TILE, 8);
+    b.use(MT.GEN); for (const x of [X0 - 0.05, X1 + 0.05]) { const p = [V3(x, top, zR - half + 0.3), V3(x, top, zR + half - 0.3), V3(x, ry - 0.05, zR)]; x < 0 ? b.tri(p[0], p[1], p[2], LIME) : b.tri(p[1], p[0], p[2], LIME); }
+    // furniture
+    for (let i = 0; i < 4; i++) { const x0 = roomX(i), dk = C(['#8f6138', '#7e5633', '#96683d', '#875b35'][i]);
+      bx(b, MT.WOODX, x0 + 0.13, fy + 1.55, -20.5, 0.06, 1.62, 3.9, WOODC); bx(b, MT.WOODZ, x0 + 0.2, fy + 0.76, -20.5, 0.12, 0.05, 3.7, WOODC);
+      bx(b, MT.WOODX, x0 + 1.75, fy + 0.72, -23.0, 0.75, 0.05, 1.25, dk); bx(b, MT.WOODX, x0 + 2.05, fy + 0.4, -23.0, 0.04, 0.6, 1.2, dk); for (const [q, w] of [[-0.3, -0.55], [-0.3, 0.55], [0.3, -0.55], [0.3, 0.55]]) bx(b, MT.WOODV, x0 + 1.75 + q, fy + 0.35, -23 + w, 0.055, 0.7, 0.055, dk); S.cols.push(box3(x0 + 1.4, -23.6, x0 + 2.1, -22.4, fy + 0.76));
+      b.use(MT.GEN).cyl(V3(x0 + 1.7, fy + 0.745, -22.7), V3(x0 + 1.7, fy + 0.93, -22.7), 0.055, 0.045, C('#6f93a8'), C('#a9c4cf'), 10); for (let q = 0; q < 5; q++) flower(b, x0 + 1.7 + (q % 3 - 1) * 0.05, -22.7 + (q % 2 - 0.5) * 0.06, () => 0.3 + q * 0.12);
+      for (let k = 0; k < 4; k++) for (const z of [-22.35, -18.75]) { const x = x0 + 3.2 + k * 1.35; bx(b, MT.WOODZ, x, fy + 0.64, z, 0.42, 0.04, 2.25, dk.clone().multiplyScalar(0.9), dk); bx(b, MT.WOODZ, x, fy + 0.46, z, 0.34, 0.025, 2.1, dk.clone().multiplyScalar(0.7)); bx(b, MT.WOODZ, x + 0.47, fy + 0.36, z, 0.26, 0.04, 2.2, dk); for (const s of [-1, 1]) { bx(b, MT.WOODV, x - 0.12, fy + 0.32, z + s * 1.0, 0.05, 0.62, 0.05, dk); bx(b, MT.WOODV, x + 0.12, fy + 0.32, z + s * 1.0, 0.05, 0.62, 0.05, dk); bx(b, MT.WOODV, x + 0.47, fy + 0.18, z + s * 0.95, 0.2, 0.34, 0.05, dk); }
+        S.cols.push(box3(x - 0.2, z - 1.1, x + 0.58, z + 1.1, fy + 0.66)); } }
+  }
+  const bookG = (c) => (b) => { b.use(MT.CLOTH).box(0, 0, 0, 0.17, 0.008, 0.23, C('#f0ead8')); b.box(0, -0.006, 0, 0.176, 0.004, 0.236, C(c)); b.box(0, 0.005, 0, 0.004, 0.002, 0.23, C('#b8b09c')); };
+
+  // ---- pupils in their benches
+  const UNI = ['ub0', 'ug0', 'ub1', 'ug1', 'ub2', 'ug2', 'ug0', 'ub0', 'ug2', 'ub2'];
+  function classRoom(i, name, lines, act, teacher) {
+    const x0 = roomX(i), s = K.scene(name, x0 + 4.4, -20.5, { far: 30, lines }), r = rng(40 + i); let q = 0;
+    for (let k = 0; k < 4; k++) for (const z of [-22.35, -18.75]) for (const o of [-0.72, 0, 0.72]) {
+      const x = x0 + 3.2 + k * 1.35 + 0.42, zz = z + o; if (i === 0 && k === 0 && z < -20 && o > 0.5) continue;               // the empty place is yours
+      if (r() > (MOBILE ? 0.44 : 0.68)) continue;
+      const n = K.npc(s, UNI[(q * 3 + i) % UNI.length], x, zz, x - 5, zz, null, { nopush: true, free: false, q: q++, row: k, noShadow: true }); n.kid = false; n.up = (m, dt, t) => act(m, dt, t, s);
+      const bk = K.prop(s.g, 'bk' + (q % 4), bookG(['#b8423a', '#3f6fa8', '#4c8a5a', '#c8913a'][q % 4]), x - 0.4, SCH.fl + 0.667, zz, false); bk.rotation.y = Math.PI / 2 + (r() - 0.5) * 0.3; n.bk = bk; }
+    s.lamp = null; const l = LIGHTS.add(V3(x0 + 3.6, 2.9, -20.5), 0xffe9c8, 8.5); anim.push({ update: () => { l.intensity = 0.5; } });
+    if (teacher) teacher(s, x0); return s;
+  }
+  const sit = (n, lean = 0.16) => { K.bench(n.R, 0.33, lean, 1.45); };
+  const write = (n, t) => { const w = Math.sin(t * 7 + n.sd); K.arm(n.R, 1, -1.02, -0.14 + w * 0.05, -0.72 + w * 0.04); K.arm(n.R, 0, -0.95, -0.2, -0.95); n.R.neck.rotation.x = 0.3; };
+  const listen = (n, t) => { K.arm(n.R, 0, -0.92, -0.26, -0.98); K.arm(n.R, 1, -0.92, -0.26, -0.98); n.R.neck.rotation.x = -0.06; };
+  const raise = (n, t) => { K.arm(n.R, 0, -0.92, -0.26, -0.98); K.arm(n.R, 1, -2.7 + Math.sin(t * 5 + n.sd) * 0.08, 0.06, -0.12); n.R.neck.rotation.x = -0.1; };
+
+  function people() {
+    PEOPLE.reset();
+    // 5A: Giáo dục công dân
+    A.s5 = classRoom(0, 'l5a', ['Thưa cô, em thuộc rồi ạ!', 'Mở vở ra, ghi bài đi bạn.', 'Còn một chỗ trống ở bàn đầu kìa.'], (n, dt, t) => {
+      if (C5.stand > 0) { K.stand(n.R, 0); n.x = n.hx = n.hx == null ? n.x : n.hx; K.arm(n.R, 0, -0.05, 0.06, -0.1); K.arm(n.R, 1, -0.05, 0.06, -0.1); return; }
+      sit(n); const u = (t * 0.05 + n.q * 0.37) % 1; if (C5.clap > 0) K.clap(n.R, t + n.sd); else if (C5.ask) (n.q % 3 === 0 ? raise : listen)(n, t); else if (u < 0.45) write(n, t); else if (u > 0.85) raise(n, t); else listen(n, t);
+    }, (s, x0) => { A.co = K.npc(s, 'co1', x0 + 1.15, -20.4, x0 + 6, -20.5, (n, dt, t) => {
+      const W1 = C5.write > 0, on = S.mode === 'game' && MG && MG.kind === 'class';
+      if (!on && !W1) { if (!K.pace(n, dt, [[x0 + 1.15, -21.6], [x0 + 1.15, -19.2], [x0 + 1.5, -20.4]], 0.6, 3)) K.stand(n.R, 0.02); } else { const w = W1 ? -Math.PI / 2 : Math.PI / 2; let d = w - n.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); n.yaw += d * Math.min(1, dt * 5); const zt = W1 ? -21.6 + (1 - C5.write / 2.2) * 2 : -22.75; n.z += (zt - n.z) * Math.min(1, dt * 2.5); n.x += (x0 + (W1 ? 0.75 : 1.1) - n.x) * Math.min(1, dt * 3); K.stand(n.R, 0); }
+      if (W1) { K.arm(n.R, 1, -1.9 + Math.sin(t * 9) * 0.08, 0.1 + Math.sin(t * 13) * 0.06, -0.4); K.arm(n.R, 0, -0.3, 0.05, -0.6); } else { K.arm(n.R, 1, -0.75 - 0.5 * Math.max(0, Math.sin(t * 0.9)), 0.12, -0.9); K.arm(n.R, 0, -0.5, 0.0, -1.2); }
+    }, { nopush: true, free: false }); });
+    // 4B: Toán
+    classRoom(1, 'l4b', ['Bảy lần tám năm mươi sáu!', 'Bài này đặt tính rồi tính nhé các em.', 'Cho tớ mượn cây bút chì với.'], (n, dt, t) => { sit(n, 0.22); const u = (t * 0.045 + n.q * 0.41) % 1; if (u > 0.86) raise(n, t); else if (u < 0.6) write(n, t); else listen(n, t); }, (s, x0) => {
+      K.npc(s, 'thay', x0 + 0.9, -21.4, x0 - 2, -21.4, (n, dt, t) => { const u = (t * 0.07) % 1, wr = u < 0.55; const w = wr ? -Math.PI / 2 : Math.PI / 2; let d = w - n.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); n.yaw += d * Math.min(1, dt * 4); if (wr) n.z += (lerp(-21.9, -20.4, u / 0.55) - n.z) * Math.min(1, dt * 3); K.stand(n.R, 0); if (wr) { K.arm(n.R, 1, -1.95 + Math.sin(t * 9) * 0.08, 0.1, -0.35); K.arm(n.R, 0, -0.2, 0.06, -0.3); } else { K.arm(n.R, 1, -1.2 + Math.sin(t * 3) * 0.2, 0.25, -0.5); K.arm(n.R, 0, -0.3, 0.1, -0.7); } }, { nopush: true, free: false });
+      K.npc(s, 'ub2', x0 + 0.72, -19.3, x0 - 3, -19.3, (n, dt, t) => { K.stand(n.R, -0.02); K.arm(n.R, 1, -2.05 + Math.sin(t * 8) * 0.09, 0.02 + Math.sin(t * 11) * 0.05, -0.35); K.arm(n.R, 0, -0.1, 0.08, -0.2); }, { nopush: true, free: false }).kid = false; });
+    // 3A: Hát nhạc
+    classRoom(2, 'l3a', ['♪ La la lá la...', 'Hai... ba... cùng hát nào các em!', '♪ Đồ rê mi fa son...'], (n, dt, t) => { sit(n, 0.05); const w = Math.sin(t * 3.1); n.R.spine.rotation.z = w * 0.16; n.R.neck.rotation.z = -w * 0.1; if (Math.floor(t / 7) % 2) K.clap(n.R, t * 0.8); else { K.arm(n.R, 0, -0.95 + w * 0.12, -0.2, -0.95); K.arm(n.R, 1, -0.95 + w * 0.12, -0.2, -0.95); } }, (s, x0) => K.npc(s, 'co2', x0 + 1.4, -20.5, x0 + 6, -20.5, (n, dt, t) => { K.stand(n.R, 0); const w = Math.sin(t * 3.1), v = Math.cos(t * 6.2); n.R.spine.rotation.z = w * 0.06; K.arm(n.R, 0, -1.35 + v * 0.22, 0.25 + w * 0.25, -0.75); K.arm(n.R, 1, -1.35 + v * 0.22, 0.25 + w * 0.25, -0.75); }, { nopush: true, free: false }));
+    // 2C: Tập đọc
+    classRoom(3, 'l2c', ['Mời em đọc đoạn tiếp theo.', 'Đọc to, rõ ràng lên nào!', 'Thưa cô, tới lượt em chưa ạ?'], (n, dt, t, s) => { const cur = Math.floor(t / 9) % s.N.length === n.q; if (cur) { K.stand(n.R, 0.02); K.arm(n.R, 0, -0.95, -0.15, -1.05); K.arm(n.R, 1, -0.95, -0.15, -1.05); n.R.neck.rotation.x = 0.2; n.bk.position.set(n.x - 0.3, SCH.fl + 0.86, n.z); n.bk.rotation.z = 0.8; } else { sit(n, 0.2); n.bk.position.set(n.x - 0.4, SCH.fl + 0.667, n.z); n.bk.rotation.z = 0; K.arm(n.R, 0, -0.95, -0.2, -0.85); K.arm(n.R, 1, -0.95 + Math.sin(t * 1.2 + n.sd) * 0.05, -0.2, -0.85); n.R.neck.rotation.x = 0.3; } }, (s, x0) => K.npc(s, 'co3', x0 + 1.3, -20.4, x0 + 6, -20.5, (n, dt, t) => { if (!K.pace(n, dt, [[x0 + 1.3, -20.4], [x0 + 1.3, -22], [x0 + 6.6, -20.5], [x0 + 1.4, -20.5]], 0.6, 3.5)) K.stand(n.R, 0.05); K.arm(n.R, 0, -0.8, -0.05, -1.15); K.arm(n.R, 1, -0.5, 0.05, -1.0); }, { nopush: true, free: false }));
+
+    // giờ thể dục
+    { const s = K.scene('td', 17.5, 0, { far: 60, lines: ['Một, hai! Một, hai!', 'Tay thẳng lên nào các em!', 'Hít vào... thở ra...'] });
+      const ex = (n, dt, t) => { const u = (t * 0.42) % 4, k = 0.5 - 0.5 * Math.cos(u * TAU), R = n.R; if (u < 1) { K.stand(R); K.arm(R, 0, -3.0 * k, 0.1, -0.05); K.arm(R, 1, -3.0 * k, 0.1, -0.05); } else if (u < 2) { K.stand(R); K.arm(R, 0, 0, 0.1 + 1.45 * k, 0); K.arm(R, 1, 0, 0.1 + 1.45 * k, 0); } else if (u < 3) { K.stand(R, 0, 0.14 * k); for (const l of R.legs) l.th.rotation.y = 0; K.arm(R, 0, -1.5 * k, 0.05, 0); K.arm(R, 1, -1.5 * k, 0.05, 0); } else { K.stand(R); R.spine.rotation.y = Math.sin(u * TAU) * 0.8; K.arm(R, 0, -0.3, 0.7, -1.5); K.arm(R, 1, -0.3, 0.7, -1.5); } };
+      for (let i = 0; i < (MOBILE ? 6 : 9); i++) K.npc(s, UNI[i % 6], 14.8 + (i % 3) * 1.9, -1.8 + Math.floor(i / 3) * 1.9, 14.8 + (i % 3) * 1.9, -9, ex, { free: false });
+      const n = K.npc(s, 'thay2', 16.7, -5, 16.7, 5, (n, dt, t) => ex(n, dt, t), { free: false }); K.prop(n.R.chest, 'coi', (b) => b.use(MT.RUST).cyl(V3(0, 0, 0), V3(0, 0, 0.04), 0.018, 0.018, C('#c9ccd0'), C('#e4e6e8'), 8), 0, 0.12, 0.13); }
+    // nhảy dây: nhóm bạn mà An sẽ nhập hội
+    { const s = A.rope = K.scene('day2', ROPE.x, ROPE.z, { far: 55, lines: ['Thêm người càng vui, vào đây!', 'Một, hai, ba... nhảy!', 'Tới lượt ai nè?'] }); let a = 0; s.pre = (dt) => { a += dt * TAU * 0.95; };
+      const turn = (n, dt, t) => { K.stand(n.R, -0.04); K.arm(n.R, 1, -1.0 - Math.cos(a) * 0.4, 0.05 + Math.sin(a) * 0.18 * n.q, -0.4); K.arm(n.R, 0, -0.1, 0.08, -0.25); };
+      const jump = (n) => { const h = Math.max(0, Math.cos(a)); K.stand(n.R, 0.05, (1 - h) * 0.05); n.y = 0.01 + h * 0.2; if (h > 0.05) for (const l of n.R.legs) { l.th.rotation.x -= 0.5 * h; l.kn.rotation.x += 0.9 * h; } K.arm(n.R, 0, -0.3 - h * 0.5, 0.25 + h * 0.3, -0.8); K.arm(n.R, 1, -0.3 - h * 0.5, 0.25 + h * 0.3, -0.8); };
+      K.npc(s, 'ug0', ROPE.x - 1.9, ROPE.z, ROPE.x, ROPE.z, turn, { q: 1, free: false }); K.npc(s, 'ub1', ROPE.x + 1.9, ROPE.z, ROPE.x, ROPE.z, turn, { q: -1, free: false }); K.npc(s, 'ug1', ROPE.x - 0.35, ROPE.z, ROPE.x - 0.35, 30, jump, { free: false });
+      K.npc(s, 'ub0', ROPE.x + 0.4, ROPE.z + 1.9, ROPE.x, ROPE.z, (n, dt, t) => { K.stand(n.R); K.clap(n.R, t * 0.8); }); A.jump = jump;
+      const rope = K.prop(s.g, 'rope', (b) => b.use(MT.STRAW), ROPE.x, 0.69, ROPE.z); s.tick = () => { rope.rotation.x = a; }; }
+    // An, người bạn mới
+    { const s = A.sAn = K.scene('an', BENCH.x, BENCH.z, { move: true, far: 60, lines: [] });
+      A.an = K.npc(s, 'an', BENCH.x, BENCH.z, BENCH.x + 3, BENCH.z + 1, (n, dt, t) => {
+        const f = ch().friend; if (f >= 3 && n.go !== 2) { const tx = ROPE.x + 0.4, tz = ROPE.z, d = Math.hypot(tx - n.x, tz - n.z); if (d < 0.25 || n.go == null && f > 3) { n.go = 2; n.x = tx; n.z = tz; if (f === 3) ch().friend = 4; } else { n.go = 1; K.steer(n, dt, Math.atan2(tx - n.x, tz - n.z), 2.2, 7); K.walk(n, dt, Math.max(0.3, n.v)); return; } }
+        if (n.go === 2) { n.yaw = 0; s.c.set(n.x, 0, n.z); A.jump(n); return; }
+        n.y = 0.0; K.bench(n.R, 0.4, 0.28, 1.3); K.arm(n.R, 0, -0.6, 0.02, -0.7); K.arm(n.R, 1, -0.6, 0.02, -0.7); n.R.neck.rotation.x = f ? 0 : 0.32;
+      }, { free: false, nopush: true }); }
+    // đội cờ dưới cột cờ
+    { const s = A.flagS = K.scene('co4', POLE.x, POLE.z + 4, { far: 60, lines: ['Sắp tới giờ chào cờ rồi!', 'Chỉnh lại khăn quàng cho ngay ngắn đi.', 'Bạn vào hàng với tụi mình nhé!'] });
+      ['ub0', 'ug1', 'ub2', 'ug2'].forEach((k, i) => K.npc(s, k, -2.7 + i * 1.8, POLE.z + 4.2 + (i % 2) * 0.5, 0, POLE.z + 5.2, (n, dt, t) => { const salute = C5.flag > 0, w = salute ? Math.PI : Math.atan2(-n.x * 0.6, 0.8) ; let d = w - n.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); n.yaw += d * Math.min(1, dt * 5); K.stand(n.R, 0); if (salute) { K.arm(n.R, 0, 0, 0.05, 0); K.arm(n.R, 1, -2.45, 0.35, -1.35); n.R.neck.rotation.x = -0.25; } else if ((t * 0.2 + n.sd) % 1 < 0.4) { K.arm(n.R, 1, -0.8 + Math.sin(t * 4) * 0.25, 0.15, -1.0); K.arm(n.R, 0, -0.3, 0.1, -0.5); } else { K.arm(n.R, 0, -0.1, 0.08, -0.2); K.arm(n.R, 1, -0.1, 0.08, -0.2); } })); }
+    // cô Tổng phụ trách, bác bảo vệ, trực nhật, đuổi bắt
+    { const s = K.scene('tpt', TPT.x, TPT.z, { far: 55, lines: ['Chào em! Giữ sân trường sạch đẹp nhé.', 'Ai nhặt được của rơi thì mang tới đây cho cô.'] }); A.tpt = K.npc(s, 'co2', TPT.x, TPT.z, TPT.x - 1, 5, (n, dt, t) => { K.stand(n.R, 0.02); K.arm(n.R, 0, -0.6, -0.15, -1.25); K.arm(n.R, 1, -0.45 - 0.4 * Math.max(0, Math.sin(t * 0.7)), 0.05, -1.05); }); }
+    { const s = K.scene('bv', DRUM.x + 1.5, DRUM.z + 0.2, { far: 50, lines: ['Hết tiết là bác đánh trống, tùng tùng tùng!', 'Chạy nhảy cẩn thận nghe con.'] }); K.prop(s.g, 'stool', K.stoolG, DRUM.x + 1.6, SCH.fl, DRUM.z + 0.1); K.npc(s, 'om', DRUM.x + 1.6, DRUM.z + 0.1, DRUM.x + 1, 6, (n, dt, t) => { K.bench(n.R, 0.2, 0.15, 1.6); for (const l of n.R.legs) l.th.rotation.x = -1.75; K.arm(n.R, 0, -0.6, 0.05, -0.9); K.arm(n.R, 1, -0.7, 0.05, -1.0); }); }
+    { const s = K.scene('tn', -12, 12.5, { far: 55, lines: ['Hôm nay tổ mình trực nhật.', 'Quét hết lá phượng này là xong!'] }); const br = (n) => { const o = K.prop(n.R.arms[1].hand, 'choi', K.broomG); o.rotation.x = 0.55; o.scale.setScalar(0.8); }; [['ug2', -12.6, 12.2], ['ub1', -9.8, 13.6]].forEach(([k, x, z], i) => br(K.npc(s, k, x, z, x, z + 4, (n, dt, t) => { const w = Math.sin(t * 2.7 + i); K.stand(n.R, 0.3, 0.03); n.R.spine.rotation.y = w * 0.28; K.arm(n.R, 0, -0.75, -0.25, -0.6); K.arm(n.R, 1, -0.65 + w * 0.05, -0.05, -0.35); n.yaw = Math.sin(t * 0.2 + i * 2) * 1.2; n.x = x + Math.sin(t * 0.13 + i) * 1.3; }, { move: true, free: false }))); }
+    { const s = K.scene('duoi', 5, 11, { move: true, far: 60, lines: ['Đố cậu bắt được tớ!', 'Đứng lại, tớ bắt nè!'] }), P1 = [[3, 8], [11, 9], [12, 17], [4, 18.5], [-2, 17.5], [-1, 13]]; const a = K.npc(s, 'ub2', 3, 8, null, null, (n, dt, t) => { K.pathWalk(n, dt, P1, 3.0, true); K.walk(n, dt, Math.max(0.3, n.v || 0)); s.c.set(n.x, 0, n.z); }, { move: true, free: false }); K.npc(s, 'ug0', 1, 9, null, null, (n, dt, t) => { const dx = a.x - n.x, dz = a.z - n.z, d = Math.hypot(dx, dz); K.steer(n, dt, Math.atan2(dx, dz), d > 1.6 ? 3.15 : 2.2, 6); K.walk(n, dt, n.v); K.arm(n.R, 1, -1.3, 0.05, -0.2); }, { move: true, free: false }); }
+    PEOPLE.seal();
+  }
+
+  // ---- the whole world
+  function build() {
+    clearWorld(); S.world = 'school'; A = {}; C5 = { stand: 0, clap: 0, write: 0, flag: 0 }; P.pose = null; const c = ch();
+    POND1.set(500, 0, 500);
+    S.ground = (x, z) => (x > SCH.x0 - 0.25 && x < 17.25 && z > SCH.back - 0.3 && z < SCH.cor + 0.3 ? SCH.fl : 0); S.limit = (x, z) => Math.abs(x) < 60 && z > -60 && z < 60; S.warnRiver = true;
+    const b = new B(), s = new B(), r = rng(1990), cols = S.cols; s.cam = true; const earth = C('#b08a5c'), earth2 = C('#96744c');
+    const court = (x, z) => Math.max(Math.abs(x) - 23, z - 20.5, -13.4 - z) + (vnoise(x / 2.5, z / 2.5, 12) - 0.5) * 2.2;
+    for (let x = -72; x < 72; x += 2) for (let z = -72; z < 72; z += 2) { const d = court(x + 1, z + 1), soil = d < 0 && z > -14; b.use(soil ? MT.SOIL : MT.GRASS).add(G.quad, M(x + 1, 0, z + 1, 2, 1, 2), soil ? earth2.clone().lerp(earth, vnoise(x / 5, z / 5, 9)) : grassB.clone().lerp(grassA, vnoise(x / 14, z / 14, 5)).multiplyScalar(0.62)); }
+    { const far = new B(); far.use(MT.GRASS).add(G.disc, M(0, -0.06, 0, 520, 1, 520), C('#6f9a45')); const fm = far.mesh(MAT.v); fm.castShadow = false; W.add(fm); }
+    b.use(MT.GEN); brickRoad(b, -1.5, 1.5, -13.6, 22.4, r); building(b);
+    // signs and boards
+    const put = (m, x, y, z, ry = 0) => { m.position.set(x, y, z); m.rotation.y = ry; return m; };
+    put(plane(9.5, 0.75, sign('TRƯỜNG LÀNG ĐỒI XANH', '#a8322a', '#ffe9a8')), 0, SCH.fl + SCH.h + 0.62, SCH.cor + 0.6).rotation.x = -0.05; bx(b, MT.WOODX, 0, SCH.fl + SCH.h + 0.62, SCH.cor + 0.54, 9.7, 0.9, 0.08, C('#6b2a22'));
+    ['LỚP 5A', 'LỚP 4B', 'LỚP 3A', 'LỚP 2C'].forEach((t, i) => put(plane(1.0, 0.3, sign(t, '#2f5d4c', '#f8efcf')), roomX(i) + 1.35, SCH.fl + 2.68, SCH.front + 0.16));
+    A.board = put(plane(3.7, 1.45, lessonBoard(c.lesson ? 5 : 0), { res: MOBILE ? 200 : 280 }), roomX(0) + 0.175, SCH.fl + 1.55, -20.5, Math.PI / 2);
+    put(plane(3.7, 1.45, (g, w, h) => { boardBg(g, w, h, 7); chalk(g, 'Toán', w / 2, h * 0.11, h * 0.09, '#f6e7a8', 'center'); chalk(g, '36 × 24 = ?', w * 0.1, h * 0.32, h * 0.12); ['   36', '×  24', '  144', '   72', '  864'].forEach((q, i) => chalk(g, q, w * 0.16, h * (0.47 + i * 0.105), h * 0.09)); chalk(g, '7 × 8 = 56', w * 0.58, h * 0.36, h * 0.1, '#bfe3ff'); chalk(g, '9 × 6 = 54', w * 0.58, h * 0.52, h * 0.1, '#bfe3ff'); chalk(g, '12 : 3 = ...', w * 0.58, h * 0.68, h * 0.1, '#bfe3ff'); }), roomX(1) + 0.175, SCH.fl + 1.55, -20.5, Math.PI / 2);
+    put(plane(3.7, 1.45, (g, w, h) => { boardBg(g, w, h, 9); chalk(g, 'Hát nhạc', w / 2, h * 0.12, h * 0.1, '#f6e7a8', 'center'); g.strokeStyle = '#e8e6da'; g.lineWidth = 2; for (const y0 of [0.34, 0.66]) { for (let k = 0; k < 5; k++) { g.beginPath(); g.moveTo(w * 0.07, h * (y0 + k * 0.045)); g.lineTo(w * 0.93, h * (y0 + k * 0.045)); g.stroke(); } for (let k = 0; k < 9; k++) { const x = w * (0.16 + k * 0.085), y = h * (y0 + 0.18 - ((k * 3) % 8) * 0.0225); g.fillStyle = '#ffffff'; g.beginPath(); g.ellipse(x, y, h * 0.028, h * 0.02, -0.3, 0, TAU); g.fill(); g.beginPath(); g.moveTo(x + h * 0.025, y); g.lineTo(x + h * 0.025, y - h * 0.15); g.stroke(); } } }), roomX(2) + 0.175, SCH.fl + 1.55, -20.5, Math.PI / 2);
+    put(plane(3.7, 1.45, (g, w, h) => { boardBg(g, w, h, 11); chalk(g, 'Tập đọc', w / 2, h * 0.12, h * 0.1, '#f6e7a8', 'center'); chalk(g, 'Buổi sáng ở quê em', w / 2, h * 0.32, h * 0.12, '#ffffff', 'center'); ['Mặt trời lên sau rặng tre.', 'Đàn trâu thong thả ra đồng.', 'Em khoác cặp tới trường.'].forEach((q, i) => chalk(g, q, w * 0.14, h * (0.53 + i * 0.155), h * 0.095)); }), roomX(3) + 0.175, SCH.fl + 1.55, -20.5, Math.PI / 2);
+    for (let i = 0; i < 4; i++) put(plane(3.6, 0.36, sign('TIÊN HỌC LỄ  -  HẬU HỌC VĂN', '#a8322a', '#ffe9a8', false)), roomX(i) + 0.13, SCH.fl + 2.72, -20.5, Math.PI / 2);
+    // flagpole on its brick steps, with a flag you will raise
+    for (let k = 0; k < 3; k++) bx(b, MT.BRICK, POLE.x, 0.09 + k * 0.18, POLE.z, 2.6 - k * 0.7, 0.18, 2.6 - k * 0.7, C('#a65a3e'), C('#b96a4a')); cols.push(box3(POLE.x - 0.95, POLE.z - 0.95, POLE.x + 0.95, POLE.z + 0.95, 0.54));
+    b.use(MT.RUST).cyl(V3(POLE.x, 0.5, POLE.z), V3(POLE.x, 9.4, POLE.z), 0.035, 0.06, C('#c9ccc8'), C('#aeb2ae'), 10); b.blob(POLE.x, 9.46, POLE.z, 0.09, 0.09, 0.09, C('#d9b13c'), C('#b08a28'), 1, 0);
+    { const cv = document.createElement('canvas'); cv.width = 384; cv.height = 256; const g = cv.getContext('2d'); g.fillStyle = '#d6251e'; g.fillRect(0, 0, 384, 256); g.fillStyle = '#ffdf2b'; g.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, R = i % 2 ? 77 * 0.382 : 77; g.lineTo(192 + Math.cos(a) * R, 128 + Math.sin(a) * R); } g.fill();
+      const t = new T.CanvasTexture(cv); t.encoding = T.sRGBEncoding; const fg = new T.PlaneGeometry(1.8, 1.2, 18, 8); fg.translate(0.9, 0, 0); const fm = new T.Mesh(fg, new T.MeshStandardMaterial({ map: t, side: T.DoubleSide, roughness: 0.8 })); fm.castShadow = true; W.add(fm); A.flag = fm; A.flagY = c.flag ? 8.6 : 1.55; const base = fg.attributes.position.array.slice();
+      anim.push({ update() { const p = fg.attributes.position; for (let i = 0; i < p.count; i++) { const x = base[i * 3], y = base[i * 3 + 1]; p.setXYZ(i, x * 0.97, y - x * 0.05, Math.sin(x * 3.6 - S.t * 5) * 0.12 * x + Math.sin(x * 6 + y * 3 - S.t * 7) * 0.03 * x); } p.needsUpdate = true; fg.computeVertexNormals(); fm.position.set(POLE.x + 0.04, A.flagY, POLE.z); fm.rotation.y = -0.35 + Math.sin(S.t * 0.4) * 0.12; } }); }
+    // big drum on the porch
+    { const f = SCH.fl; b.use(MT.WOODV); for (const q of [-1, 1]) { b.cyl(V3(DRUM.x + q * 0.42, f, DRUM.z - 0.32), V3(DRUM.x + q * 0.34, f + 0.95, DRUM.z), 0.035, 0.04, WOODC, WOODC, 7); b.cyl(V3(DRUM.x + q * 0.42, f, DRUM.z + 0.32), V3(DRUM.x + q * 0.34, f + 0.95, DRUM.z), 0.035, 0.04, WOODC, WOODC, 7); }
+      const Rr = [[-0.36, 0.33], [-0.2, 0.385], [0, 0.4], [0.2, 0.385], [0.36, 0.33]]; b.use(MT.PAINT); for (let i = 0; i < 4; i++) b.cyl(V3(DRUM.x, f + 1.0, DRUM.z + Rr[i][0]), V3(DRUM.x, f + 1.0, DRUM.z + Rr[i + 1][0]), Rr[i + 1][1], Rr[i][1], C('#a5322a'), C('#a5322a'), 20); b.use(MT.LEATHER); for (const q of [-1, 1]) b.cyl(V3(DRUM.x, f + 1, DRUM.z + q * 0.36), V3(DRUM.x, f + 1, DRUM.z + q * 0.372), 0.335, 0.335, C('#d8c08e'), C('#d8c08e'), 20); cols.push(box3(DRUM.x - 0.45, DRUM.z - 0.38, DRUM.x + 0.45, DRUM.z + 0.38, 1.6)); }
+    // trees, benches, wall, gate, planting outside
+    for (const [x, z, h, sp, a, d] of [[-15.5, 5.4, 6.4, 4.6, '#ff6a33', '#9e2414'], [13.2, 6.6, 6.8, 4.8, '#ff6a33', '#9e2414'], [-14, 16.5, 6.2, 4.2, null], [16.6, 17.6, 6.6, 4.4, null], [21, -9.5, 5.8, 3.8, null]]) { roundTree(s, x, 0, z, h, sp, a ? C(a) : leafTop, d ? C(d) : leafBot, r); cols.push(box3(x - 0.45, z - 0.45, x + 0.45, z + 0.45, h)); }
+    for (const [x, z] of [[BENCH.x, BENCH.z], [13.8, 9.2]]) { bx(b, MT.STONE, x, 0.42, z, 1.5, 0.09, 0.42, CEM); for (const q of [-1, 1]) bx(b, MT.STONE, x + q * 0.55, 0.19, z, 0.14, 0.38, 0.36, CEM.clone().multiplyScalar(0.8)); if (z > 9) cols.push(box3(x - 0.75, z - 0.21, x + 0.75, z + 0.21, 0.46)); }
+    const wallC = C('#cfa957'); for (const [xa, za, xb, zb] of [[-25, 23.4, -2.6, 23.4], [2.6, 23.4, 25, 23.4], [-25, -27, -25, 23.4], [25, -27, 25, 23.4], [-25, -27, 25, -27]]) { const L = Math.hypot(xb - xa, zb - za), al = Math.abs(xb - xa) > 0.1; bx(b, MT.GEN, (xa + xb) / 2, 0.65, (za + zb) / 2, al ? L : 0.2, 1.3, al ? 0.2 : L, C('#a98844'), wallC); bx(b, MT.CONC, (xa + xb) / 2, 1.34, (za + zb) / 2, al ? L : 0.3, 0.08, al ? 0.3 : L, CEM); for (let q = 0; q <= Math.round(L / 3.6); q++) { const t = q / Math.round(L / 3.6); bx(b, MT.GEN, lerp(xa, xb, t), 0.78, lerp(za, zb, t), 0.34, 1.56, 0.34, wallC); } cols.push(box3(Math.min(xa, xb) - 0.12, Math.min(za, zb) - 0.12, Math.max(xa, xb) + 0.12, Math.max(za, zb) + 0.12, 2.6)); }
+    for (let i = 0; i < 26; i++) { const a = i / 26 * TAU + 0.1, d = 34 + r() * 14, x = Math.cos(a) * d, z = Math.sin(a) * d; const k = r(); if (Math.abs(x) < 27.5 && Math.abs(z) < 30) continue; if (k < 0.45) coconutPalm(b, s, x, z, r); else if (k < 0.7) arecaPalm(b, s, x, z, r); else if (k < 0.85) bambooGrove(s, s, x, z, r, 0.8); else bananaClump(b, s, x, z, 3, r); }
+    bananaClump(b, s, -22.5, -13, 3, r); bananaClump(b, s, 22.6, 13.5, 3, r);
+    for (let i = 0; i < 5; i++) bicycle(b, 20.6 + (i % 2) * 0.12, 2 + i * 0.75, 0.1, 0.2); bx(b, MT.WOODZ, 20.6, 0.62, 3.6, 0.07, 0.07, 4.6, WOODC);
+    for (let i = 0; i < 40; i++) { const x = -20.5 + r() * 10, z = 1 + r() * 9; s.use(MT.GEN).add(G.disc, M(x, 0.015, z, 0.04, 1, 0.06, r() * 3), C(r() < 0.6 ? '#e0482a' : '#b8351e')); }
+    // class garden: three beds waiting for water
+    A.beds = BEDS2.map((q, i) => { b.use(MT.SOIL).blob(q.x, 0.02, q.z, 1.9, 0.2, 1.15, C('#6b4c33'), C('#4c3524'), i + 3, 0.12); for (let k = 0; k < 18; k++) { const a = k / 18 * TAU; bx(b, MT.BRICK, q.x + Math.cos(a) * 2.0, 0.07, q.z + Math.sin(a) * 1.25, 0.24, 0.16, 0.11, C('#b96a4a'), null, -a + 1.57); } const fb = new B(), r2 = rng(i + 71); for (let k = 0; k < 46; k++) { const a = r2() * TAU, d = Math.sqrt(r2()); flower(fb, Math.cos(a) * d * 1.6, Math.sin(a) * d * 0.9, r2); } const m = fb.mesh(MAT.v2); m.position.set(q.x, 0.16, q.z); W.add(m); m.k = c.water.includes(i) ? 1.35 : 0.45; m.scale.setScalar(m.k); anim.push({ update: () => { const k = ch().water.includes(i) ? 1.35 : 0.45; m.k += (k - m.k) * 0.02; m.scale.setScalar(m.k); } }); return m; });
+    // rubbish bin, watering can, notebook, purse, litter
+    b.use(MT.RUST).cyl(V3(BIN.x, 0, BIN.z), V3(BIN.x, 0.7, BIN.z), 0.3, 0.26, C('#2f6a58'), C('#3f8a70'), 14); cols.push(box3(BIN.x - 0.28, BIN.z - 0.28, BIN.x + 0.28, BIN.z + 0.28, 0.7));
+    const canG = (q) => { q.use(MT.RUST).cyl(V3(0, 0, 0), V3(0, 0.26, 0), 0.12, 0.13, C('#6f9a8a'), C('#8fb8a6'), 14); q.cyl(V3(0.1, 0.06, 0), V3(0.34, 0.3, 0), 0.018, 0.03, C('#7fa898'), C('#7fa898'), 7); q.cyl(V3(0.33, 0.29, 0), V3(0.37, 0.32, 0), 0.055, 0.03, C('#7fa898'), C('#7fa898'), 9); let p = V3(-0.1, 0.08, 0); for (let i = 1; i < 8; i++) { const a = i / 7 * Math.PI, m = V3(-0.1 - Math.sin(a) * 0.12, 0.08 + (1 - Math.cos(a)) * 0.11, 0); q.cyl(p, m, 0.012, 0.012, C('#5d8576'), C('#5d8576'), 5); p = m; } };
+    if (!c.can) { A.canM = K.prop(W, 'can', canG, CAN.x, 0, CAN.z); S.inter.push({ kind: 'can', p: V3(CAN.x, 0.6, CAN.z), r: 1.9, obj: A.canM }); }
+    A.canH = K.prop(kidRig.arms[0].hand, 'can', canG, 0, -0.3, 0.03); A.canH.rotation.y = -Math.PI / 2; A.canH.visible = c.can && c.water.length < 3;
+    if (c.friend === 1) spawnNote(); if (c.purse === 0) { A.purse = K.prop(W, 'purse', (q) => { q.use(MT.LEATHER).blob(0, 0.05, 0, 0.12, 0.05, 0.08, C('#8a4a35'), C('#5e3021'), 2, 0.08); q.use(MT.RUST).box(0, 0.095, 0, 0.12, 0.02, 0.02, C('#d9b13c')); }, PURSE.x, SCH.fl, PURSE.z); S.inter.push({ kind: 'purse', p: PURSE.clone().add(V3(0, 0.5, 0)), r: 1.8, obj: A.purse }); }
+    A.trash = TRASH.map((q, i) => { if (c.trash.includes(i)) return null; const m = K.prop(W, 'tr' + (i % 3), (o) => { const cc = C(['#ece7da', '#d9b98a', '#c8d2c0'][i % 3]); o.use(MT.CLOTH).blob(0, 0.05, 0, 0.09, 0.06, 0.08, cc, cc.clone().multiplyScalar(0.7), i + 2, 0.6); o.blob(0.12, 0.025, 0.06, 0.07, 0.02, 0.05, cc, cc.clone().multiplyScalar(0.7), i + 5, 0.5); }, q.x, 0.01, q.z); return m; });
+    S.inter.push({ kind: 'lesson', p: V3(SEAT.x, 0.9, SEAT.z + 0.75), r: 1.9 }, { kind: 'flag', p: V3(POLE.x, 0.9, POLE.z + 1.6), r: 2.2 }, { kind: 'bed', id: 0, p: BEDS2[0].clone().add(V3(1.6, 0.8, 0)), r: 1.9 }, { kind: 'bed', id: 1, p: BEDS2[1].clone().add(V3(1.6, 0.8, 0)), r: 1.9 }, { kind: 'bed', id: 2, p: BEDS2[2].clone().add(V3(1.6, 0.8, 0)), r: 1.9 }, { kind: 'an', p: BENCH.clone().add(V3(0.6, 0.8, 0.3)), r: 2.2 }, { kind: 'bin', p: BIN.clone().add(V3(0, 0.8, 0)), r: 1.9 }, { kind: 'drum', p: V3(DRUM.x, 1.1, DRUM.z + 0.5), r: 1.7 }, { kind: 'tpt', p: TPT.clone().add(V3(0, 0.8, 0.4)), r: 2.0 });
+    W.add(b.mesh(MAT.v), s.mesh(MAT.v2), leafMesh());
+    GRASS.build('school', -50, -50, 100, (x, z) => { if (x > -18 && x < 18 && z > -25 && z < -13.2) return 0; const d = court(x, z); if (d > 0 || z < -14) return smooth(-0.3, 1.2, Math.max(d, -14 - z)); return d > -1.4 ? 0.18 : 0; }, S.cols, C('#7fa648'), C('#406824'));
+    people();
+    S.door = makeDoor(V3(0, 0, 23.5), Math.PI, 'backDoor', true); setDoorGlow(0.6); setForm(true);
+  }
+  function spawnNote() { A.note = K.prop(W, 'note', bookG('#c8453a'), NOTE.x, 0.05, NOTE.z); halo(A.note); S.inter.push({ kind: 'note', p: NOTE.clone().add(V3(0, 0.6, 0)), r: 1.9, obj: A.note }); }
+  const drop = (kind) => { const i = S.inter.findIndex((q) => q.kind === kind); if (i >= 0) { const it = S.inter[i]; if (it.obj) W.remove(it.obj); S.inter.splice(i, 1); } };
+
+  // ---- conversation panel: lines and choices, by tap or keys 1-3 / Space
+  function talk(steps, done, o = {}) {
+    if (document.pointerLockElement) document.exitPointerLock(); const st = { i: -1, wrong: 0, wait: false }, box = $('dlg'); S.mode = 'game'; $('mini').style.display = 'none'; toastT = 0; chapT = 0; P.vel.set(0, 0, 0); P.speed = 0;
+    const btn = (t, f, i) => { const e = document.createElement('button'); e.innerHTML = i == null ? '' : `<b>${i + 1}</b>`; e.appendChild(document.createTextNode(t)); e.onclick = (ev) => { ev.stopPropagation(); f(); }; $('dlgOpts').appendChild(e); return e; };
+    const show = (who, text, opts) => { $('dlgWho').textContent = who; $('dlgText').textContent = text; $('dlgOpts').innerHTML = ''; st.acts = opts.map(([t, f], i) => (btn(t, f, opts.length > 1 ? i : null), f)); };
+    const next = () => { st.i++; const s = steps[st.i]; if (!s) { const w = st.wrong; endGame(); if (done) done(w); return; } if (s.on) s.on(); C5.ask = !!s.opts; st.cam = s.cam || st.cam;
+      if (!s.opts) show(s.who, s.text, [['Tiếp tục ▸', next]]); else ask(s); };
+    const ask = (s) => show(s.who, s.text, s.opts.map(([t, ok, rep]) => [t, () => { C5.ask = false; if (ok) { Snd.sfx('chime'); if (s.right) s.right(); show(s.who, rep, [['Tiếp tục ▸', next]]); } else { st.wrong++; Snd.sfx('flick'); show(s.who, rep, [['Nghĩ lại ▸', () => { C5.ask = true; ask(s); }]]); } }]));
+    box.style.display = ''; MG = { kind: 'talk', update(dt) { const cm = st.cam; if (cm) { const p = cm[0], l = cm[1]; camera.position.lerp(p, 1 - Math.exp(-3 * dt)); st.look = st.look ? st.look.lerp(l, 1 - Math.exp(-4 * dt)) : l.clone(); camera.lookAt(st.look); const f = camera.aspect < 1 ? 62 : 46; if (Math.abs(camera.fov - f) > 0.05) { camera.fov += (f - camera.fov) * 0.1; camera.updateProjectionMatrix(); } }
+      ['Digit1', 'Digit2', 'Digit3'].forEach((k, i) => { if (hit(k) && st.acts[i]) st.acts[i](); }); if (st.acts.length === 1 && hit('Space', 'Enter', 'KeyE')) st.acts[0](); }, end() { box.style.display = 'none'; C5.ask = false; C5.stand = 0; P.pose = null; if (o.end) o.end(); } }; if (o.kind) MG.kind = o.kind; next();
+  }
+  const near = (n, h = 1.15, d = 2.0, a = 0.5) => { const y = n.yaw + a, k = camera.aspect < 1 ? 1.25 : 1; d *= 1.35; return [V3(n.x + Math.sin(y) * d * k, h + 0.3, n.z + Math.cos(y) * d * k), V3(n.x, h - (camera.aspect < 1 ? 0.62 : 0.6), n.z)]; };
+
+  // ---- the lesson
+  function lesson() {
+    const x0 = roomX(0), f = SCH.fl, por = camera.aspect < 1, CO = 'Cô Hạnh', bd = [V3(x0 + (por ? 5.6 : 4.3), f + 1.75, -20.4), V3(x0, f + (por ? 1.15 : 1.4), -20.5)], cls = [V3(x0 + 0.9, f + 1.75, -19.2), V3(x0 + 4.6, f + 0.55, -20.9)], me = [V3(x0 + 1.9, f + 1.3, -20.1), V3(SEAT.x + 0.2, f + 0.55, SEAT.z - 0.1)];
+    P.pos.set(SEAT.x, f, SEAT.z); P.facing = -Math.PI / 2; P.pose = 'class';
+    const say = (n) => () => { C5.write = 2.2; A.board.redraw(lessonBoard(n)); Snd.sfx('click'); }, clap = () => { C5.clap = 2.2; };
+    const Q = [
+      ['Điều một: “Yêu Tổ quốc, yêu đồng bào”. Yêu Tổ quốc bắt đầu từ yêu ngôi làng, con sông, và những người sống quanh mình.', 'Theo em, việc nào thể hiện điều một?', [['Cùng xóm giúp gia đình bị bão tốc mái nhà', 1, 'Giỏi lắm! Giúp nhau lúc khó khăn chính là yêu đồng bào.'], ['Chỉ chơi với bạn cùng xóm, chê bạn nơi khác', 0, 'Chưa đúng rồi. Bạn ở đâu cũng là đồng bào mình cả.'], ['Khắc tên mình lên gốc đa đầu làng', 0, 'Như thế làm đau cây, và làm xấu cảnh quê mình đấy em.']]],
+      ['Điều hai: “Học tập tốt, lao động tốt”. Học để hiểu biết, làm để biết quý công sức của mọi người.', 'Tối nay em còn bài tập khó, em sẽ làm gì?', [['Chép bài của bạn cho nhanh', 0, 'Chép thì có điểm, nhưng cái đầu mình vẫn trống không em ạ.'], ['Tự làm trước, chỗ nào bí thì hỏi thầy cô, bạn bè', 1, 'Đúng rồi! Tự nghĩ rồi mới hỏi, như vậy nhớ rất lâu.'], ['Để mai tính', 0, 'Mai lại có bài của mai. Em nghĩ lại xem?']]],
+      ['Điều ba: “Đoàn kết tốt, kỷ luật tốt”. Một lớp học giống như bó đũa, có nhau thì không ai bẻ gãy được.', 'Lớp có bạn mới, ngồi một mình ở sân. Em sẽ...', [['Kệ bạn, mình có nhóm chơi rồi', 0, 'Nếu em là bạn ấy, em sẽ thấy thế nào?'], ['Trêu cho bạn chú ý', 0, 'Bị trêu thì ai cũng buồn. Em thử cách khác nhé.'], ['Tới chào, hỏi tên và rủ bạn cùng chơi', 1, 'Hay quá! Một câu chào có thể làm bạn vui cả ngày.']]],
+      ['Điều bốn: “Giữ gìn vệ sinh thật tốt”. Sạch người, sạch lớp, sạch sân trường.', 'Em ăn kẹo xong, còn vỏ kẹo trong tay thì sao?', [['Bỏ vào thùng rác, xa thì cất túi rồi bỏ sau', 1, 'Chính xác! Ai cũng làm vậy thì sân trường lúc nào cũng sạch.'], ['Nhét vào ngăn bàn', 0, 'Kiến sẽ tới học cùng lớp mình mất thôi!'], ['Thả xuống sân, đã có bạn trực nhật', 0, 'Bạn trực nhật cũng mệt như em mà.']]],
+      ['Điều năm: “Khiêm tốn, thật thà, dũng cảm”. Giỏi mà không khoe, sai mà dám nhận.', 'Em lỡ làm vỡ lọ hoa của lớp mà không ai thấy. Em sẽ...', [['Im lặng, coi như không biết', 0, 'Không ai thấy, nhưng trong lòng mình vẫn biết em ạ.'], ['Nói là bạn khác làm', 0, 'Như vậy bạn sẽ bị oan. Em nghĩ lại nhé.'], ['Nhận lỗi với cô rồi cùng dọn dẹp', 1, 'Dám nhận lỗi là rất dũng cảm. Cô tự hào về em!']]],
+    ];
+    const steps = [{ who: 'Lớp trưởng', text: 'Cả lớp... nghiêm! Chúng em chào cô ạ!', cam: cls, on: () => { C5.stand = 1; A.board.redraw(lessonBoard(0)); } }, { who: CO, text: 'Cô chào các em. Mời các em ngồi. Hôm nay lớp mình học bài Giáo dục công dân: Năm điều Bác Hồ dạy.', cam: bd, on: () => { C5.stand = 0; } }];
+    Q.forEach(([intro, q, opts], i) => steps.push({ who: CO, text: intro, cam: bd, on: say(i + 1) }, { who: CO, text: q, opts, cam: i % 2 ? cls : me, right: clap }));
+    steps.push({ who: CO, text: 'Ôn lại nào: “Giữ gìn vệ sinh thật tốt” là điều thứ mấy?', cam: cls, opts: [['Điều hai', 0, 'Điều hai là “Học tập tốt, lao động tốt” em nhé.'], ['Điều bốn', 1, 'Đúng rồi, điều bốn!'], ['Điều năm', 0, 'Điều năm là “Khiêm tốn, thật thà, dũng cảm”.']], right: clap }, { who: CO, text: 'Câu cuối. Em đọc tiếp giúp cô: “Khiêm tốn, thật thà, ...”', cam: me, opts: [['chăm chỉ', 0, 'Chăm chỉ cũng rất quý, nhưng nằm ở điều hai rồi em.'], ['dũng cảm', 1, 'Rất tốt! Cả lớp cho bạn một tràng pháo tay nào!'], ['vui vẻ', 0, 'Gần đúng thôi, em nhìn lên bảng xem.']], right: clap },
+      { who: CO, text: 'Thuộc bài thì tốt, làm được mới là giỏi. Giờ ra chơi, em hãy ra sân làm năm việc tốt, mỗi việc ứng với một điều trên bảng nhé!', cam: bd });
+    talk(steps, (w) => { const c = ch(), first = !c.lesson; c.lesson = true; c.score = Math.max(c.score, Math.max(5, 10 - w)); P.pos.set(SEAT.x, f, -20.6); Snd.sfx('chime'); toast(`Bài Giáo dục công dân: cô chấm ${Math.max(5, 10 - w)} điểm!\n${first ? 'Ra sân làm năm việc tốt nào. Xem danh sách ở mục Nhiệm vụ.' : 'Ôn bài thêm lần nữa, nhớ càng lâu.'}`); save(); }, { kind: 'talk class', end: () => { A.board.redraw(lessonBoard(ch().lesson ? 5 : 0)); } });
+  }
+
+  // ---- năm việc tốt
+  const deeds = () => { const c = ch(); return [c.flag, c.water.length >= 3, c.friend >= 3, c.bin, c.purse >= 2]; }, count = () => deeds().filter(Boolean).length;
+  const deedDone = (i, text) => { S.cheerT = 2.5; Snd.sfx('chime'); toast(`Việc tốt ${count()}/5: ${TEACH[i]}\n${text}`); save(); };
+  function flagUp() {
+    if (ch().flag) { toast('Lá cờ đang bay cao trên sân trường.'); return; }
+    P.pos.set(0, 0, POLE.z + 2.9); P.facing = Math.PI; P.pose = 'salute'; C5.flag = 1; const y0 = 1.55;
+    STORY.play([{ dur: 3.2, cam: [V3(-4.2, 1.6, 2.4), V3(-2.6, 1.5, 1.6)], look: [V3(0, 1.0, -1.2)], text: 'Tiếng trống trường vang lên. Cả sân lặng im.', start: () => Snd.sfx('drum') },
+      { dur: 6.5, lin: true, cam: [V3(2.6, 1.0, 0.2), V3(3.2, 1.4, 0.8)], look: [V3(0.5, 2.0, POLE.z), V3(0.7, 7.6, POLE.z)], fov: 52, text: '“Nghiêm! Chào cờ, chào!”', update: (dt, k) => { A.flagY = lerp(y0, 8.6, k); } },
+      { dur: 3.5, cam: [V3(-7, 5.5, 8), V3(-8.5, 7, 11)], look: [V3(0, 4.2, POLE.z)], text: 'Lá cờ đỏ sao vàng bay trong nắng sớm.', start: () => { A.flagY = 8.6; } }], () => { A.flagY = 8.6; P.pose = null; C5.flag = 0; ch().flag = true; deedDone(0, 'Bạn đã đứng nghiêm chào cờ cùng các bạn.'); });
+  }
+  function friend() {
+    const c = ch(), n = A.an, AN = 'An, bạn mới', cam = near(n, 0.95, 1.9, 0.55); P.facing = Math.atan2(n.x - P.pos.x, n.z - P.pos.z);
+    if (c.friend === 0) talk([{ who: AN, text: '(An cúi đầu, tay mân mê vạt áo. Hình như bạn ấy chưa quen ai.)', cam }, { who: AN, text: 'Bạn sẽ nói gì?', cam, opts: [['Chào cậu! Tớ học 5A. Cậu tên gì?', 1, 'À... chào cậu. Tớ tên An, nhà tớ mới chuyển về đây.'], ['Sao ngồi một mình vậy, bị phạt hả?', 0, '(An quay mặt đi. Có lẽ nên bắt đầu bằng một lời chào.)'], ['Tránh ra, chỗ này của tớ!', 0, '(An định đứng dậy. Bạn thấy hơi áy náy...)']] }, { who: AN, text: 'Tớ làm rơi cuốn sổ vẽ bìa đỏ. Hình như ở gần cái cây góc sân, phía bên kia...', cam }], () => { c.friend = 1; spawnNote(); toast('Giúp An tìm cuốn sổ vẽ bìa đỏ ở góc sân bên phải, gần cổng.'); save(); });
+    else if (c.friend === 1) toast('An: “Cuốn sổ bìa đỏ, tớ nhớ rơi gần cái cây góc sân bên phải, phía cổng.”');
+    else if (c.friend === 2) talk([{ who: AN, text: 'Ôi, đúng cuốn sổ của tớ rồi! Cảm ơn cậu nhiều lắm!', cam }, { who: AN, text: 'Bạn muốn làm gì tiếp?', cam, opts: [['Ra nhảy dây với tụi tớ đi, đông vui lắm!', 1, 'Thật hả? Tớ... tớ đi với!'], ['Thôi tớ đi chơi đây, chào nhé!', 0, '(An mỉm cười, nhưng lại ngồi xuống một mình. Rủ bạn ấy chơi cùng thử xem?)']] }], () => { c.friend = 3; deedDone(2, 'An chạy ra nhập hội nhảy dây. Cả lớp có thêm một người bạn.'); });
+  }
+  function purse() {
+    talk([{ who: 'Chiếc ví nhỏ', text: 'Ai đó đánh rơi chiếc ví ở hành lang, bên trong có mấy tờ tiền lẻ. Bạn sẽ làm gì?', cam: [V3(PURSE.x + 1.1, 1.4, PURSE.z + 1.5), V3(PURSE.x, 0.35, PURSE.z)], opts: [['Mang tới cô Tổng phụ trách để trả lại', 1, 'Đúng rồi. Người mất chắc đang lo lắm.'], ['Lấy mua kem, đâu ai biết', 0, 'Bạn nhớ lại điều năm trên bảng... “thật thà”.'], ['Để yên đó, không phải việc của mình', 0, 'Lỡ gió thổi hay ai lấy mất thì sao? Nghĩ lại chút nhé.']] }], () => { ch().purse = 1; drop('purse'); toast('Mang chiếc ví tới cô Tổng phụ trách, cô đứng ở sân trước lớp 2C.'); save(); });
+  }
+  function tpt() {
+    const c = ch(), cam = near(A.tpt, 1.45, 2.3, -0.4), CO = 'Cô Mai, Tổng phụ trách';
+    if (c.purse === 1) talk([{ who: CO, text: 'Ví của bác bảo vệ đây mà! Bác tìm từ sáng tới giờ. Em thật thà lắm, cô khen em!', cam }], () => { c.purse = 2; deedDone(4, 'Chiếc ví đã về với bác bảo vệ.'); });
+    else if (count() >= 5 && c.lesson && !c.done) finale(); else toast(`Cô Mai: “${c.lesson ? `Em đã làm được ${count()}/5 việc tốt. Cố lên nhé!` : 'Lớp 5A sắp vào tiết Giáo dục công dân, em vào lớp đi kẻo muộn!'}”`);
+  }
+  function finale() {
+    const cam = near(A.tpt, 1.45, 2.3, -0.4), CO = 'Cô Mai, Tổng phụ trách';
+    talk([{ who: CO, text: 'Năm điều, năm việc tốt, em làm được cả rồi! Tuần này trường mình tặng em một tấm phiếu bé ngoan.', cam }], () => STORY.play([{ dur: 4.5, cam: [V3(-9, 3.4, 13), V3(-4, 2.6, 8)], look: [V3(0, 1.2, -4)], text: 'Tấm phiếu bé ngoan nhỏ bằng bàn tay, mép đã sờn.', start: () => { Snd.sfx('drum'); S.cheerT = 14; } }, { dur: 5, cam: [V3(10, 2.2, 12), V3(6, 6.5, 17)], look: [V3(0, 2.4, -8)], text: 'Nhiều năm sau, bạn quên mất mình được mấy điểm mười.\nNhưng vẫn nhớ tiếng cười của lũ bạn dưới tán phượng.' }], () => { ch().done = true; S.cheerT = 4; chapter('Phiếu bé ngoan', 'Hoàn thành Chương 2'); save(); }));
+  }
+  function interact(it) {
+    const c = ch();
+    switch (it.kind) {
+      case 'lesson': lesson(); return true; case 'flag': flagUp(); return true; case 'an': if (c.friend < 3) friend(); else toast('Chỗ An hay ngồi một mình, giờ đã trống rồi.'); return true; case 'purse': purse(); return true; case 'tpt': tpt(); return true;
+      case 'can': c.can = true; drop('can'); A.canH.visible = c.water.length < 3; Snd.sfx('click'); toast('Đã cầm bình tưới. Vườn hoa của lớp ở sát tường, ngay bên cạnh.'); save(); return true;
+      case 'bed': if (c.water.includes(it.id)) toast('Luống này vừa được tưới, đất còn ẩm.'); else if (!c.can) toast('Đất khô nứt cả rồi. Bình tưới để ở đầu hành lang, cạnh lớp 5A.'); else { c.water.push(it.id); A.pour = { t: 1.6, p: BEDS2[it.id] }; Snd.sfx('splash'); if (c.water.length >= 3) { A.canH.visible = false; deedDone(1, 'Cả ba luống hoa của lớp đều xanh tốt trở lại.'); } else { toast(`Đã tưới ${c.water.length}/3 luống hoa.`); save(); } } return true;
+      case 'note': c.friend = 2; drop('note'); Snd.sfx('chime'); toast('Tìm thấy cuốn sổ vẽ của An. Mang trả lại cho bạn ấy nhé.'); save(); return true;
+      case 'bin': if (c.bin) toast('Thùng rác đã gọn gàng.'); else if (c.trash.length >= TRASH.length) { c.bin = true; deedDone(3, 'Sân trường sạch bóng, không còn một mẩu rác.'); } else toast(`Nhặt đủ ${TRASH.length} mẩu rác trên sân rồi bỏ vào đây (${c.trash.length}/${TRASH.length}).`); return true;
+      case 'drum': Snd.sfx('drum'); S.cheerT = 2.2; toast('Tùng! Tùng! Tùng!'); return true;
+      case 'backDoor': startTransition('country'); return true;
+    } return false;
+  }
+  function label(it) {
+    const c = ch(); return { lesson: c.lesson ? '[E]  Ngồi học lại bài Năm điều Bác Hồ dạy' : '[E]  Ngồi vào chỗ, bắt đầu tiết học', flag: c.flag ? '[E]  Ngắm lá cờ' : '[E]  Vào hàng chào cờ', an: c.friend === 2 ? '[E]  Trả cuốn sổ cho An' : '[E]  Nói chuyện với bạn mới', purse: '[E]  Nhặt chiếc ví rơi', tpt: c.purse === 1 ? '[E]  Trả chiếc ví' : count() >= 5 && c.lesson && !c.done ? '[E]  Báo cáo năm việc tốt' : '[E]  Chào cô Tổng phụ trách', can: '[E]  Cầm bình tưới', bed: '[E]  Tưới luống hoa', note: '[E]  Nhặt cuốn sổ bìa đỏ', bin: '[E]  Bỏ rác vào thùng', drum: '[E]  Đánh trống trường', backDoor: '[E]  Về lại Mùa Hè Bất Tận' }[it.kind] || '';
+  }
+  function guideFor(p) {
+    const c = ch(), H = 'Chương 2 — Sân Trường Ngày Ấy';
+    if (!c.lesson) return [H, 'Tới giờ Giáo dục công dân rồi! Vào lớp 5A (cửa đầu tiên bên trái), ngồi vào chỗ trống ở bàn đầu.', V3(SEAT.x, 0.9, SEAT.z + 0.75)];
+    const d = deeds(), t = [];
+    if (!d[0]) t.push([V3(0, 1, POLE.z + 1.6), 'Điều 1: Ra cột cờ giữa sân, vào hàng chào cờ cùng các bạn.']);
+    if (!d[1]) { const i = [0, 1, 2].find((k) => !c.water.includes(k)); t.push([c.can ? BEDS2[i].clone().add(V3(1.6, 0.8, 0)) : CAN.clone().add(V3(0, 0.6, 0)), c.can ? `Điều 2: Tưới vườn hoa của lớp (${c.water.length}/3).` : 'Điều 2: Lấy bình tưới ở đầu hành lang để tưới vườn hoa của lớp.']); }
+    if (!d[2]) t.push([c.friend === 1 ? NOTE.clone().add(V3(0, 0.6, 0)) : BENCH.clone().add(V3(0.6, 0.8, 0.3)), ['Điều 3: Có bạn mới ngồi một mình dưới gốc phượng. Lại làm quen nhé.', 'Điều 3: Tìm cuốn sổ bìa đỏ của An ở góc sân, gần cái cây phía cổng.', 'Điều 3: Mang cuốn sổ trả lại cho An.'][c.friend]]);
+    if (!d[3]) { const l = TRASH.filter((q, i) => !c.trash.includes(i)).sort((a, b) => a.distanceTo(p) - b.distanceTo(p))[0]; t.push(l ? [l.clone().add(V3(0, 0.5, 0)), `Điều 4: Nhặt rác trên sân, đi ngang qua là nhặt được (${c.trash.length}/${TRASH.length}).`] : [BIN.clone().add(V3(0, 0.8, 0)), 'Điều 4: Mang rác bỏ vào thùng màu xanh trước hành lang.']); }
+    if (!d[4]) t.push(c.purse ? [TPT.clone().add(V3(0, 1, 0)), 'Điều 5: Mang chiếc ví trả cho cô Tổng phụ trách.'] : [PURSE.clone().add(V3(0, 0.5, 0)), 'Điều 5: Hình như có ai đánh rơi gì đó ở hành lang.']);
+    if (t.length) { t.sort((a, b) => a[0].distanceTo(p) - b[0].distanceTo(p)); return [H, t[0][1], t[0][0]]; }
+    if (!c.done) return [H, 'Đủ năm việc tốt rồi! Tới báo cáo với cô Tổng phụ trách.', TPT.clone().add(V3(0, 1, 0))];
+    return [H, 'Chương 2 đã hoàn thành! Cứ dạo chơi, học lại bài, hoặc qua cổng để về Mùa Hè Bất Tận.', null];
+  }
+  function journal() { const c = ch(), d = deeds(), tk = (b) => (b ? '[x]' : '[  ]'); return `NHIỆM VỤ  (J ẩn/hiện)\nChương 2 — Sân Trường Ngày Ấy\n${tk(c.lesson)} Học bài Năm điều Bác Hồ dạy${c.lesson ? ` (${c.score} điểm)` : ''}\nNăm việc tốt\n${tk(d[0])} 1. Chào cờ\n${tk(d[1])} 2. Tưới vườn lớp (${c.water.length}/3)\n${tk(d[2])} 3. Kết bạn với An\n${tk(d[3])} 4. Nhặt rác (${c.trash.length}/${TRASH.length})\n${tk(d[4])} 5. Trả của rơi\n${tk(c.done)} Nhận phiếu bé ngoan`; }
+  function update(dt) {
+    if (S.world !== 'school') { if (A.canH) { A.canH.visible = false; kidRig.arms[0].hand.remove(A.canH); A = {}; } return; }
+    const c = ch(); C5.clap = Math.max(0, C5.clap - dt); C5.write = Math.max(0, C5.write - dt);
+    if (!c.arrive && S.mode === 'explore') { c.arrive = true; STORY.play([{ dur: 5, cam: [V3(12, 7.5, 24), V3(3, 3.6, 17)], look: [V3(0, 2, -6), V3(0, 1.6, -10)], text: 'Trống trường vừa điểm. Phượng đã đỏ góc sân.', start: () => Snd.sfx('drum') }, { dur: 5, cam: [V3(-3, 2.0, -9.5), V3(-9.5, 1.8, -13.4)], look: [V3(-14, 1.4, -19), V3(-15.4, 1.4, -20)], text: 'Từ dãy lớp học vọng ra tiếng đọc bài, tiếng hát, tiếng phấn lách cách trên bảng.\nLớp 5A còn một chỗ trống ở bàn đầu.' }], () => { save(); toast('Vào lớp 5A học bài Giáo dục công dân.\nLàm theo chỉ dẫn ở góc trên và cột sáng vàng.'); }); }
+    if (S.mode === 'explore' && c.trash.length < TRASH.length) TRASH.forEach((q, i) => { if (!c.trash.includes(i) && Math.hypot(P.pos.x - q.x, P.pos.z - q.z) < 0.85) { c.trash.push(i); if (A.trash[i]) W.remove(A.trash[i]); Snd.sfx('flick'); toast(c.trash.length < TRASH.length ? `Nhặt được rác (${c.trash.length}/${TRASH.length})` : 'Đã nhặt hết rác! Mang tới thùng rác màu xanh trước hành lang.'); save(); } });
+    if (A.pour) { A.pour.t -= dt; emit(A.pour.p.clone().add(V3(0.8, 0.9, 0)), V3(-0.4, -1, 0), 60, dt); if (A.pour.t <= 0) A.pour = null; }
+  }
+  return { build, update, interact, label, guide: guideFor, journal, count, ch, talk, lesson, get A() { return A; }, get C5() { return C5; } };
+})();
+const buildSchool = () => SCHOOL.build();
+window.__dbg.SCHOOL = SCHOOL; window.__dbg.buildSchool = buildSchool;
 }
 </script>
 </body>
