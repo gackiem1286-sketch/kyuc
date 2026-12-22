@@ -3918,7 +3918,10 @@ function movePlayer(dt) {
 const dust = (() => {
   const n = 60, g = new T.BufferGeometry(), pos = new Float32Array(n * 3);
   g.setAttribute('position', new T.BufferAttribute(pos, 3));
-  const pts = new T.Points(g, new T.PointsMaterial({ color: 0xeedcb8, size: 0.22, transparent: true, opacity: 0.6, depthWrite: false }));
+  // soft round puffs (a square point sprite read as white "footprints")
+  const cv = document.createElement('canvas'); cv.width = cv.height = 64; const cx = cv.getContext('2d'), gr = cx.createRadialGradient(32, 32, 0, 32, 32, 32);
+  gr.addColorStop(0, 'rgba(255,255,255,0.9)'); gr.addColorStop(0.45, 'rgba(255,255,255,0.35)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); cx.fillStyle = gr; cx.fillRect(0, 0, 64, 64);
+  const pts = new T.Points(g, new T.PointsMaterial({ color: 0xd9c7a2, size: 0.42, map: new T.CanvasTexture(cv), transparent: true, opacity: 0.32, depthWrite: false }));
   scene.add(pts); return { pts, pos, life: new Float32Array(n), vel: Array.from({ length: n }, () => V3()), i: 0, acc: 0 };
 })();
 function followCam(dt, auto) {
@@ -4229,15 +4232,17 @@ function animate(dt) {
   if (kid.userData.wheel) kid.userData.wheel.rotation.z -= (1.5 + P.speed * 3) * dt;
   // dust puffs while running
   if (P.running && P.grounded && P.speed > 4) {
-    dust.acc += dt * 16;
+    const wet = P.pos.y < -0.01;                          // wading through a paddy: small splashes instead of dust
+    dust.pts.material.color.setHex(wet ? 0xdce9ee : 0xd9c7a2); dust.pts.material.opacity = wet ? 0.45 : 0.28;
+    dust.acc += dt * (wet ? 12 : 8);
     while (dust.acc >= 1) {
-      dust.acc -= 1; const i = dust.i++ % 60;
-      dust.pos.set([P.pos.x - Math.sin(P.facing) * 0.2, P.pos.y + 0.08, P.pos.z - Math.cos(P.facing) * 0.2], i * 3);
-      dust.vel[i].set(-Math.sin(P.facing) * 0.8 + (Math.random() - 0.5), 0.5, -Math.cos(P.facing) * 0.8 + (Math.random() - 0.5)); dust.life[i] = 0.7;
+      dust.acc -= 1; const i = dust.i++ % 60, j = (Math.random() - 0.5) * 0.25;
+      dust.pos.set([P.pos.x - Math.sin(P.facing) * 0.25 + j, P.pos.y + 0.05, P.pos.z - Math.cos(P.facing) * 0.25 - j], i * 3);
+      dust.vel[i].set(-Math.sin(P.facing) * 0.5 + (Math.random() - 0.5) * 0.8, wet ? 1.1 + Math.random() * 0.6 : 0.35, -Math.cos(P.facing) * 0.5 + (Math.random() - 0.5) * 0.8); dust.life[i] = wet ? 0.35 : 0.55;
     }
   }
   for (let i = 0; i < 60; i++) {
-    if (dust.life[i] > 0) { dust.life[i] -= dt; dust.pos[i * 3] += dust.vel[i].x * dt; dust.pos[i * 3 + 1] += dust.vel[i].y * dt; dust.pos[i * 3 + 2] += dust.vel[i].z * dt; }
+    if (dust.life[i] > 0) { dust.life[i] -= dt; dust.vel[i].y -= (P.pos.y < -0.01 ? 6 : 0.4) * dt; dust.pos[i * 3] += dust.vel[i].x * dt; dust.pos[i * 3 + 1] += dust.vel[i].y * dt; dust.pos[i * 3 + 2] += dust.vel[i].z * dt; }
     else dust.pos[i * 3 + 1] = -100;
   }
   dust.pts.geometry.attributes.position.needsUpdate = true;
@@ -4720,7 +4725,7 @@ function islandD(x, z) {
 }
 const ISL_GLSL = `float islD(vec2 p){ vec2 q = abs(p - vec2(${ISL.cx.toFixed(1)}, ${ISL.cz.toFixed(1)})) - vec2(${(ISL.hw - ISL.rad).toFixed(1)}, ${(ISL.hd - ISL.rad).toFixed(1)});
   return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - ${ISL.rad.toFixed(1)} + 3.5 * sin(p.x / 23.0 + 1.3) * sin(p.y / 19.0) + 2.0 * sin((p.x + p.y) / 11.0); }`;
-const shoreH = (d) => (d < -3 ? 0.06 : lerp(0.06, -1.1, smooth(-3, 6, d)));
+const shoreH = (d) => (d < -6 ? lerp(-0.06, 0.06, smooth(-10, -6, d)) : d < -3 ? 0.06 : lerp(0.06, -1.1, smooth(-3, 6, d)));
 const inR = (x, z, r) => x > r[0] && x < r[2] && z > r[1] && z < r[3];
 // village and school ground: rounded, wobbly outlines instead of rectangles (signed distance, negative inside)
 function landD(x, z, R) {
@@ -4739,7 +4744,7 @@ function ditchH(x, z) {
   if (s < w + 0.35) return lerp(-0.52, 0.06, smooth(w * 0.55, w + 0.35, s));
   return lerp(0.06, -0.12, smooth(w + 0.35, w + 1.3, s));
 }
-const riceFree = (x, z) => islandD(x, z) > -8.5 || Math.abs(z - roadZ(x)) < 3.2 || landMin(x, z) < 0 || ditchS(x, z) < DITCH.w + 1.3 || Math.hypot(x - POND.x, z - POND.z) < POND_R + 3.5 || Math.abs(z - riverZ(x)) < 8 || Math.hypot(x - DOOR2.x, z - DOOR2.z) < 3.5;
+const riceFree = (x, z) => islandD(x, z) > -7.5 || Math.abs(z - roadZ(x)) < 3.2 || landMin(x, z) < 0 || ditchS(x, z) < DITCH.w + 1.3 || Math.hypot(x - POND.x, z - POND.z) < POND_R + 3.5 || Math.abs(z - riverZ(x)) < 8 || Math.hypot(x - DOOR2.x, z - DOOR2.z) < 3.5;
 // cross-section of the raised dike road: crowned sandy track with two wheel ruts, grassy verges, soft banks down to the paddies
 function roadH(w) {
   w = Math.abs(w);
@@ -4749,9 +4754,9 @@ function roadH(w) {
 }
 // paddy bunds (bờ ruộng): rounded earth banks along the warped field grid
 function dikeD(x, z) { const [u, v] = warp(x, z), fu = ((u % 14) + 14) % 14, fv = ((v % 10) + 10) % 10; return Math.min(fu, 14 - fu, fv, 10 - fv); }
-function dikeH(x, z) { const d = dikeD(x, z); return -0.12 + (0.3 + 0.05 * vnoise(x / 4, z / 4, 31)) * (1 - smooth(0.22, 0.78, d)); }
+function dikeH(x, z) { const d = dikeD(x, z); return -0.12 + (0.3 + 0.05 * vnoise(x / 4, z / 4, 31)) * (1 - smooth(0.22, 0.78, d)) * smooth(-6, -12, islandD(x, z)); }
 function countryGround(x, z) {
-  { const id = islandD(x, z); if (id > -8.2) return id > FARBANK ? 0.3 : shoreH(id); }
+  { const id = islandD(x, z); if (id > -10) return id > FARBANK ? 0.3 : Math.max(shoreH(id), dikeH(x, z)); }
   if (Math.abs(z - riverZ(x)) < 5) return -0.35;
   if (Math.hypot(x - POND.x, z - POND.z) < POND_R) return -0.25;
   if (ditchS(x, z) < DITCH.w + 1.3) return ditchH(x, z);
@@ -4811,7 +4816,7 @@ function riceField() {
     };
     for (let j = 0; j < nz - 1; j++) for (let i = 0; i < nx - 1; i++) {
       const x = X0 + (i + 0.5) * cs, z = Z0 + (j + 0.5) * cs;
-      if (dikeD(x, z) > 0.95 || riceFree(x, z)) continue;
+      if (dikeD(x, z) > 0.95 || (riceFree(x, z) && islandD(x, z) < -7.5) || islandD(x, z) > -3) continue;
       const a = vert(i, j), bq = vert(i + 1, j), cq = vert(i + 1, j + 1), d = vert(i, j + 1);
       I.push(a, d, cq, a, cq, bq);
     }
@@ -5004,12 +5009,12 @@ function buildCountry() {
   b.use(MT.WOODX).box(52.2, 0.25, -22, 0.46, 0.5, 0.46, C('#6e5a44')); cols.push(box3(51.95, -22.25, 52.45, -21.75, 0.5));
   b.use(MT.GEN);
   // buffalo wading in a paddy
-  { const x = -18, z = 24, hide = C('#5c5761'); b.box(x, 0.88, z, 0.96, 0.84, 1.8, hide.clone().multiplyScalar(0.8), hide, 0.6); b.box(x + Math.sin(0.6) * 1.15, 0.8, z + Math.cos(0.6) * 1.15, 0.48, 0.48, 0.64, hide, null, 0.6); cols.push(box3(x - 1, z - 1, x + 1, z + 1, 1.4)); }
+  { const x = -18, z = 24; cols.push(box3(x - 1, z - 1, x + 1, z + 1, 1.4)); }   // (the buffalo itself is an animated actor in STORY)
   riceField();
   W.add(b.mesh(MAT.v), s.mesh(MAT.v2), leafMesh());
   const paddy = new T.Mesh(new T.PlaneGeometry(1400, 1400).rotateX(-Math.PI / 2), waterMat('#3d4a2c', '#6f7d52', { opacity: 0.94, wave: 0.45 }));
   // no paddy water over the ditch: it has its own, lower water (half of it bailed out)
-  paddy.material.fragmentShader = paddy.material.fragmentShader.replace('void main(){', ISL_GLSL + `\nvoid main(){ if (islD(vW.xz) > -6.0) discard;
+  paddy.material.fragmentShader = paddy.material.fragmentShader.replace('void main(){', ISL_GLSL + `\nvoid main(){ if (islD(vW.xz) > -5.0) discard;
     { float dz = vW.z - (${DITCH.z.toFixed(2)} + 0.7 * sin(vW.x / 3.2)); float dx = max(0.0, max(${DITCH.x0.toFixed(1)} - vW.x, vW.x - ${DITCH.x1.toFixed(1)})); if (length(vec2(dx, dz)) < ${(DITCH.w + 0.7).toFixed(2)}) discard; }`);
   {
     const dw = waterMat('#3f3322', '#6e5c40', { opacity: 0.88, wave: 0.7 }), lw = waterMat('#3a2c1d', '#5f4b33', { opacity: 0.8, wave: 0.25 });
@@ -5043,7 +5048,7 @@ function buildCountry() {
       P.push(x, h, z); Cc.push(cc.r, cc.g, cc.b); Tt.push(MT.SAND); return (vid[k] = P.length / 3 - 1);
     };
     for (let j = 0; j < nz - 1; j++) for (let i = 0; i < nx - 1; i++) {
-      const d = islandD(X0 + (i + 0.5) * cs, Z0 + (j + 0.5) * cs); if (d < -9 || d > 7) continue;
+      const d = islandD(X0 + (i + 0.5) * cs, Z0 + (j + 0.5) * cs); if (d < -11 || d > 7) continue;
       const a = vert(i, j), bq = vert(i + 1, j), cq = vert(i + 1, j + 1), dd = vert(i, j + 1); I.push(a, dd, cq, a, cq, bq);
     }
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('color', new T.Float32BufferAttribute(Cc, 3)); g.setAttribute('aMt', new T.Float32BufferAttribute(Tt, 1));
@@ -5938,6 +5943,12 @@ const STORY = (() => {
       A.kids = [0, 1, 2].map((i) => { const k = buildKid(i); k.pos.set(BANYAN.x - 1.2 + i * 1.2, 0, BANYAN.z - 2.2); k.R.root.visible = false; W.add(k.R.root); return k; });
       A.ghost = buildGhost(); A.ghost.g.visible = false; W.add(A.ghost.g);
       A.ditch = buildDitchScene();
+      { const bf = buildQuad({ fur: '#4c4850', k: 2.5 }); bf.pos.set(-18, 0, 24); bf.yaw = 0.6; bf.state = 'idle'; bf.speed = 0; W.add(bf.g);
+        const horn = cmat('#2a2622', MT.LEATHER, { roughness: 0.5 });
+        for (const sd of [-1, 1]) { const h = grp(bf.head, sd * 0.2, 0.12, -0.06); h.rotation.set(-0.9, 0, -sd * 1.35); mesh(h, capsuleG(0.07, 0.02, 0.62), horn, 0, 0.28, 0, 1, 1, 1, 0, 0, sd * 0.55); }
+        bf.g.scale.set(1.25, 0.92, 1.05); bf.body.scale.set(1.55, 1.4, 1.0); bf.head.scale.set(1.15, 1.0, 1.2);   // heavy, barrel-bodied, low-slung: a water buffalo, not a big dog
+        bf.noWag = true;
+        A.buffalo = bf; }
       A.flies = [];
       const fmat = new T.PointsMaterial({ color: 0xd8ff7a, size: 0.22, map: glowTex, transparent: true, opacity: 0.9, blending: T.AdditiveBlending, depthWrite: false });
       FIRE.forEach((c, i) => {
@@ -6166,6 +6177,7 @@ const STORY = (() => {
   }
   function updateCountry(dt) {
     updDitch(dt);
+    if (A.buffalo) { const bf = A.buffalo; animQuad(bf, dt); bf.g.position.set(bf.pos.x, -0.35, bf.pos.z); bf.g.rotation.y = bf.yaw; bf.head.rotation.x = 0.35 + Math.sin(S.t * 0.6) * 0.15; if (bf.tail) bf.tail.rotation.x = 2.5 + Math.sin(S.t * 1.3) * 0.15; }
     const dog = A.dog; if (!dog) return;
     ghostCD = Math.max(0, ghostCD - dt);
     if (!act && !ev().ghost && S.night > 0.5) { const db = d2(P.pos, BANYAN); fearT = 0.75 * smooth(16, 5.5, db); if (db < 11 && Math.random() < dt * 0.35) Snd.sfx('whisper'); }
